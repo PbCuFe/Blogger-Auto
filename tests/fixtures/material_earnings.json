@@ -1,0 +1,12 @@
+{
+  "id": "sec:0000000000-26-000001",
+  "type": "earnings",
+  "label": "실적 정리",
+  "company": "Example Corp",
+  "ticker": "EXMP",
+  "filing_date": "2026-01-28",
+  "accepted_kst": "",
+  "source_url": "https://www.sec.gov/",
+  "source_name": "미국 SEC 공시(8-K) 원문 (시험용 가짜 자료)",
+  "text": "Example Corp Reports Fourth Quarter and Fiscal Year 2026 Results\n(This is a fictional test document, not a real company.)\nRevenue was $12.4 billion, an increase of 18% compared with the fourth quarter of fiscal 2025.\nOperating income was $3.1 billion, up 22%.\nNet income was $2.6 billion and diluted earnings per share was $1.84, compared with $1.52 in the prior year.\nCloud segment revenue was $7.2 billion, up 31%. Devices segment revenue was $5.2 billion, down 3%.\nOutlook: For the first quarter of fiscal 2027, the company expects revenue between $12.8 billion and $13.2 billion.\nThe company returned $1.5 billion to shareholders through share repurchases and dividends.\n"
+}
