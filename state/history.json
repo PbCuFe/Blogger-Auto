@@ -1,3 +1,15 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "id": "guide:g-market-hours",
+      "type": "guide",
+      "title": "미국 주식시장 거래시간, 한국시간으로 완벽하게 이해하기",
+      "kst_date": "2026-12-23",
+      "model": "gemini-flash-lite-latest",
+      "problems": [],
+      "status": "draft",
+      "blogger_id": "5045446113707117319",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
+    }
+  ]
 }
