@@ -85,8 +85,16 @@ def run(mode, fixture=False):
     if mode == "check":
         return check(cfg)
 
-    if mode == "run" and today_count(history, today) >= cfg.get("max_posts_per_day", 2):
-        print(f"오늘({today}) 이미 {cfg.get('max_posts_per_day', 2)}편을 올려서 쉽니다.")
+    if mode == "run" and not fixture:
+        if cfg.get("skip_sunday", True) and now.weekday() == 6:
+            print(f"오늘({today})은 일요일이라 쉽니다.")
+            return 0
+        if today in set(cfg.get("holidays_kr", [])):
+            print(f"오늘({today})은 공휴일이라 쉽니다.")
+            return 0
+
+    if mode == "run" and today_count(history, today) >= cfg.get("max_posts_per_day", 1):
+        print(f"오늘({today}) 이미 {cfg.get('max_posts_per_day', 1)}편을 올려서 쉽니다.")
         return 0
 
     api_key = "" if fixture else env("GEMINI_API_KEY")
@@ -105,11 +113,12 @@ def run(mode, fixture=False):
             except Exception as e:
                 print(f"[실적] 공시를 가져오지 못했어요: {e}")
 
-    # 2) 실적 글이 없고, 오늘 아직 한 편도 없고, 저녁 실행이면 기초 해설 글
+    # 2) 실적 글이 없고 오늘(한국 날짜) 아직 한 편도 없으면 기초 해설 글
+    #    (GitHub 예약 실행은 몇 시간씩 늦게 돌 때가 있어서 시각으로 거르지 않아요)
     if (not materials or fixture) and cfg["guides"].get("enabled"):
-        late = now.hour >= cfg.get("guide_run_hour_kst", 21)
-        if fixture or mode == "preview" or (late and today_count(history, today) == 0):
-            for it in guides.find_items(cfg["guides"], ids, BASE, limit=1):
+        if fixture or mode == "preview" or today_count(history, today) == 0:
+            gcfg = dict(cfg["guides"], order=cfg.get("guide_order", []))
+            for it in guides.find_items(gcfg, ids, BASE, limit=1):
                 materials.append(guides.build_material(it))
             if not any(m["type"] == "guide" for m in materials):
                 print("[해설] 남은 주제가 없어요. topics/guides.json에 주제를 더해 주세요.")
