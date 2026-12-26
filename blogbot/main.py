@@ -12,7 +12,7 @@ import os
 import sys
 
 from . import blogger, checks, gemini, render
-from .sources import guides, sec_earnings
+from .sources import guides, sec_earnings, sec_weekly
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -100,8 +100,25 @@ def run(mode, fixture=False):
     api_key = "" if fixture else env("GEMINI_API_KEY")
     materials = []
 
+    # 0) 3번 분류: 금·토요일(한국)에 다음 주 어닝 예상 일정 (가장 먼저)
+    wcfg = cfg.get("weekly_earnings", {})
+    if wcfg.get("enabled") and not fixture and (mode == "preview" or now.weekday() in wcfg.get("weekdays_kst", [4, 5])):
+        week_id = "weekly:" + sec_weekly.target_week(now)[0].isoformat()
+        if week_id not in ids:
+            try:
+                wl = wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
+                week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), now)
+                if len(items) >= wcfg.get("min_companies", 3):
+                    title, html = sec_weekly.build_post(week, items, cfg)
+                    materials.append({"id": week_id, "type": "weekly", "label": wcfg.get("label", "주간 어닝 일정"),
+                                      "prebuilt_title": title, "prebuilt_html": html, "text": ""})
+                else:
+                    print(f"[주간] 다음 주 예상 기업이 {len(items)}곳뿐이라 이번 주는 건너뛰어요.")
+            except Exception as e:
+                print(f"[주간] 어닝 일정을 만들지 못했어요: {e}")
+
     # 1) 실적 정리 글
-    if cfg["earnings"].get("enabled"):
+    if not materials and cfg["earnings"].get("enabled"):
         if fixture:
             m = load_json(os.path.join(BASE, "tests", "fixtures", "material_earnings.json"))
             materials.append(m)
@@ -128,11 +145,17 @@ def run(mode, fixture=False):
         return 0
 
     token = None
-    for material in materials:
-        post, problems, model = write_post(cfg, material, api_key, fixture=fixture)
-        html = render.to_html(post, material, cfg, warnings=problems or None)
-        title = post.get("title") or material.get("topic_title") or material.get("company")
-        labels = [str(x)[:40] for x in (post.get("labels") or [])][:5]
+    for material in materials[:1]:  # 하루 1편
+        if material.get("prebuilt_html"):
+            post, problems, model = {}, [], "none"
+            html = material["prebuilt_html"]
+            title = material["prebuilt_title"]
+            labels = []
+        else:
+            post, problems, model = write_post(cfg, material, api_key, fixture=fixture)
+            html = render.to_html(post, material, cfg, warnings=problems or None)
+            title = post.get("title") or material.get("topic_title") or material.get("company")
+            labels = [str(x)[:40] for x in (post.get("labels") or [])][:5]
         if material["label"] not in labels:
             labels.insert(0, material["label"])
         if problems:

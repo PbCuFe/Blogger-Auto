@@ -41,6 +41,16 @@
     "name": "미장시계",
     "url": "https://stock-market-lighthouse.pages.dev"
   },
+  "weekly_earnings": {
+    "설명": "3번 분류. 금·토요일(한국)에 다음 주 실적 발표 예상 일정을 올려요. 예상 기업이 min_companies보다 적으면 건너뛰어요.",
+    "enabled": true,
+    "label": "주간 어닝 일정",
+    "weekdays_kst": [
+      4,
+      5
+    ],
+    "min_companies": 3
+  },
   "guide_order": [
     "주식시장 기본 상식",
     "쉽게 이해하는 차트"

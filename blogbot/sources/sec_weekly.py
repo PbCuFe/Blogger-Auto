@@ -1,0 +1,285 @@
+"""3번 분류: 다음 주 미국 주요 기업 실적 발표 '예상' 일정 (SEC 공시만 사용).
+
+- 발표일: 작년 같은 분기에 낸 8-K(항목 2.02) 날짜에서 364일(같은 요일)을 더해 예상해요.
+- 장 전/장 마감 후: 작년 공시 접수 시각으로 나눠요.
+- 지난 실적: SEC XBRL(companyfacts)의 분기 매출과 희석 EPS.
+- 모두 SEC 공개 자료라 공개 블로그에 써도 돼요. 확정 일정이 아니라 '예상'이라고 꼭 밝혀요.
+"""
+import datetime as dt
+import re
+
+from ..textutil import esc
+from .sec_earnings import Sec, _ticker_map, SUBMISSIONS
+
+FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+KST = dt.timezone(dt.timedelta(hours=9))
+WEEKDAY_KO = "월화수목금토일"
+REV_TAGS = ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet",
+            "RevenueFromContractWithCustomerIncludingAssessedTax"]
+EPS_TAG = "EarningsPerShareDiluted"
+
+
+def _et_zone():
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo("America/New_York")
+    except Exception:
+        return dt.timezone(dt.timedelta(hours=-5))
+
+
+def target_week(now_kst):
+    """다음 주 월~금(미국 날짜)."""
+    d = now_kst.date()
+    monday = d + dt.timedelta(days=7 - d.weekday())
+    return [monday + dt.timedelta(days=i) for i in range(5)]
+
+
+def earnings_filings(sub):
+    r = sub.get("filings", {}).get("recent", {})
+    out = []
+    forms = r.get("form", [])
+    for i, form in enumerate(forms):
+        if form not in ("8-K", "8-K/A"):
+            continue
+        items = (r.get("items") or [""] * len(forms))[i] or ""
+        if "2.02" not in items:
+            continue
+        out.append({
+            "date": dt.date.fromisoformat(r["filingDate"][i]),
+            "accepted": (r.get("acceptanceDateTime") or [""] * len(forms))[i] or "",
+            "accession": r["accessionNumber"][i],
+        })
+    return out
+
+
+def parse_accepted_et(s):
+    """'YYYY-MM-DDTHH:MM:SS' 또는 'YYYYMMDDHHMMSS'(미국 동부시간) → 시간대가 붙은 시각."""
+    if not s:
+        return None
+    try:
+        if s[:14].isdigit():
+            naive = dt.datetime.strptime(s[:14], "%Y%m%d%H%M%S")
+        else:
+            naive = dt.datetime.fromisoformat(s[:19])
+    except ValueError:
+        return None
+    return naive.replace(tzinfo=_et_zone())
+
+
+HEADERS = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc_nodash}/{acc}-index-headers.html"
+ACC_RE = re.compile(r"ACCEPTANCE-DATETIME(?:>|&gt;)\s*(\d{14})")
+
+
+def accepted_from_headers(sec, cik, acc):
+    """공시 머리말(SGML)의 접수 시각은 미국 동부시간이에요. JSON의 시각은 시간대가 섞여 있어서 이것을 써요."""
+    try:
+        text = sec.get_text(HEADERS.format(cik=cik, acc_nodash=acc.replace("-", ""), acc=acc))
+    except Exception:
+        return None
+    m = ACC_RE.search(text)
+    return parse_accepted_et(m.group(1)) if m else None
+
+
+def session_of(et_time):
+    if et_time is None:
+        return "unknown"
+    hm = et_time.hour * 60 + et_time.minute
+    if hm < 9 * 60 + 30:
+        return "pre"
+    if hm >= 16 * 60:
+        return "post"
+    return "mid"
+
+
+def predict(filings, week_days, min_gap_days=45):
+    """작년 같은 분기 발표일 + 364일이 다음 주에 들어오면 (작년 공시, 예상 미국 날짜)."""
+    monday = week_days[0]
+    if any(0 <= (monday - f["date"]).days < min_gap_days for f in filings):
+        return None  # 이번 분기 실적을 이미 냈어요
+    days = set(week_days)
+    best = None
+    for f in filings:
+        for shift in (364, 363, 365, 362, 366, 361, 367):
+            cand = f["date"] + dt.timedelta(days=shift)
+            if cand in days:
+                if best is None or abs(shift - 364) < abs(best[2] - 364):
+                    best = (f, cand, shift)
+                break
+    if not best:
+        return None
+    return best[0], best[1]
+
+
+def kst_slot(us_date, session):
+    """미국 날짜·장 구분 → (한국 날짜, 설명)."""
+    if session == "post":
+        return us_date + dt.timedelta(days=1), "아침(미국 장 마감 후)"
+    if session == "pre":
+        return us_date, "밤(미국 장 시작 전)"
+    if session == "mid":
+        return us_date + dt.timedelta(days=1), "새벽(미국 장중)"
+    return us_date + dt.timedelta(days=1), "시간 미정"
+
+
+def _quarters(entries):
+    q = {}
+    for e in entries:
+        try:
+            s = dt.date.fromisoformat(e["start"])
+            en = dt.date.fromisoformat(e["end"])
+        except (KeyError, ValueError):
+            continue
+        dur = (en - s).days
+        if 80 <= dur <= 100:
+            key = en
+            if key not in q or e.get("filed", "") > q[key].get("filed", ""):
+                q[key] = dict(e, _start=s, _end=en)
+    return q
+
+
+def _annuals(entries):
+    a = {}
+    for e in entries:
+        try:
+            s = dt.date.fromisoformat(e["start"])
+            en = dt.date.fromisoformat(e["end"])
+        except (KeyError, ValueError):
+            continue
+        if 350 <= (en - s).days <= 380:
+            if en not in a or e.get("filed", "") > a[en].get("filed", ""):
+                a[en] = dict(e, _start=s, _end=en)
+    return a
+
+
+def past_quarters(facts, n=4):
+    """최근 분기 매출(달러)과 희석 EPS. 4분기 매출은 연간에서 1~3분기를 빼서 구해요."""
+    g = facts.get("facts", {}).get("us-gaap", {})
+    rev_entries = []
+    for tag in REV_TAGS:
+        rev_entries = g.get(tag, {}).get("units", {}).get("USD", [])
+        if rev_entries:
+            break
+    eps_entries = g.get(EPS_TAG, {}).get("units", {}).get("USD/shares", [])
+    rq, ra = _quarters(rev_entries), _annuals(rev_entries)
+    derived = set()
+    for end, ann in ra.items():
+        if end in rq:
+            continue
+        inside = [v for k, v in rq.items() if v["_start"] >= ann["_start"] and k <= end]
+        if len(inside) == 3:
+            rq[end] = {"val": ann["val"] - sum(v["val"] for v in inside), "_end": end}
+            derived.add(end)
+    eq = _quarters(eps_entries)
+    rows = []
+    for end in sorted(rq, reverse=True)[:n]:
+        rows.append({
+            "end": end,
+            "revenue": rq[end]["val"],
+            "revenue_derived": end in derived,
+            "eps": eq[end]["val"] if end in eq else None,
+        })
+    return rows
+
+
+def find_week(cfg, contact_email, now_kst):
+    week = target_week(now_kst)
+    sec = Sec(contact_email)
+    tmap = _ticker_map(sec)
+    items = []
+    for ticker in cfg["watchlist"]:
+        t = ticker.upper()
+        if t not in tmap:
+            continue
+        cik, name = tmap[t]
+        try:
+            sub = sec.get_json(SUBMISSIONS.format(cik=cik))
+        except Exception as e:
+            print(f"[주간] {t} 공시 목록 실패: {e}")
+            continue
+        p = predict(earnings_filings(sub), week)
+        if not p:
+            continue
+        last, us_date = p
+        et = accepted_from_headers(sec, cik, last["accession"])
+        sess = session_of(et)
+        try:
+            rows = past_quarters(sec.get_json(FACTS.format(cik=cik)))
+        except Exception as e:
+            print(f"[주간] {t} 실적 자료 실패: {e}")
+            rows = []
+        items.append({
+            "ticker": t, "company": sub.get("name") or name, "cik": cik,
+            "us_date": us_date, "session": sess,
+            "last_date": last["date"],
+            "last_kst": et.astimezone(KST) if et else None,
+            "last_url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{last['accession'].replace('-', '')}/{last['accession']}-index.htm",
+            "rows": rows,
+        })
+    return week, items
+
+
+# ---------- 글 만들기 ----------
+
+def _d(d):
+    return f"{d.month}월 {d.day}일({WEEKDAY_KO[d.weekday()]})"
+
+
+def _money(v):
+    if v is None:
+        return "-"
+    return f"{v / 1e8:,.1f}억 달러"
+
+
+def _eps(v):
+    return "-" if v is None else f"{v:.2f}달러"
+
+
+def build_post(week, items, cfg):
+    monday, friday = week[0], week[-1]
+    title = f"다음 주({monday.month}월 {monday.day}일~{friday.month}월 {friday.day}일) 미국 주요 기업 실적 발표 예상 일정"
+    for it in items:
+        it["kst_date"], it["kst_desc"] = kst_slot(it["us_date"], it["session"])
+        it["anchor"] = "e-" + it["ticker"].lower().replace(".", "-")
+    items.sort(key=lambda x: (x["kst_date"], x["ticker"]))
+    days = [monday + dt.timedelta(days=i) for i in range(6)]  # 한국 날짜 월~토
+    td = "padding:6px;border:1px solid #d0d7de;vertical-align:top;font-size:14px"
+    cells = []
+    for d in days:
+        names = [f"<a href='#{it['anchor']}'>{esc(it['ticker'])}</a><br><span style='font-size:12px;color:#57606a'>{esc(it['kst_desc'])}</span>"
+                 for it in items if it["kst_date"] == d]
+        cells.append(f"<td style='{td}'>" + ("<br>".join(names) or "-") + "</td>")
+    head = "".join(f"<th style='{td};background:#f6f8fa'>{_d(d)}</th>" for d in days)
+    parts = [
+        f"<p><b>다음 주 실적을 발표할 것으로 예상되는 미국 대형주 {len(items)}곳을 한국시간 기준 달력으로 정리했어요.</b> "
+        "회사 이름을 누르면 지난 실적으로 바로 내려가요.</p>",
+        "<p style='font-size:13px;color:#57606a'>예상일은 각 회사가 작년 같은 분기에 실적을 낸 날을 바탕으로 계산했어요. "
+        "회사가 확정해 발표한 날짜와 다를 수 있으니, 확정 일정은 각 회사 IR 공지에서 확인하세요.</p>",
+        "<div style='overflow-x:auto'><table style='border-collapse:collapse;width:100%;min-width:560px'>"
+        f"<tr>{head}</tr><tr>{''.join(cells)}</tr></table></div>",
+        "<h2>기업별 지난 실적</h2>",
+    ]
+    for it in items:
+        last_kst = it["last_kst"].strftime("%Y년 %m월 %d일 %H:%M") if it["last_kst"] else "알 수 없음"
+        rows = "".join(
+            f"<tr><td style='{td}'>{r['end'].year}년 {r['end'].month}월 끝난 분기</td>"
+            f"<td style='{td}'>{_money(r['revenue'])}{' *' if r['revenue_derived'] else ''}</td>"
+            f"<td style='{td}'>{_eps(r['eps'])}</td></tr>" for r in it["rows"])
+        table = ("<table style='border-collapse:collapse;width:100%'>"
+                 f"<tr><th style='{td}'>분기</th><th style='{td}'>매출</th><th style='{td}'>희석 EPS</th></tr>{rows}</table>"
+                 if rows else "<p>지난 분기 숫자를 SEC 자료에서 찾지 못했어요.</p>")
+        note = ("<p style='font-size:12px;color:#57606a'>* 표시는 연간 매출에서 1~3분기를 빼서 구한 4분기 매출이에요. "
+                "4분기 EPS는 연간 보고서에 따로 나오지 않는 경우가 많아 비워 두었어요.</p>"
+                if any(r["revenue_derived"] or r["eps"] is None for r in it["rows"]) else "")
+        parts.append(
+            f"<h3 id='{it['anchor']}'>{esc(it['ticker'])} · {esc(it['company'])}</h3>"
+            f"<p>예상 발표: <b>한국시간 {_d(it['kst_date'])} {esc(it['kst_desc'])}</b><br>"
+            f"작년 같은 분기: 한국시간 {esc(last_kst)} 공시 (<a href='{esc(it['last_url'])}' rel='nofollow'>SEC 원문</a>)</p>"
+            + table + note)
+    site = cfg.get("site_link") or {}
+    if site.get("url"):
+        parts.append(f"<p>미국장 시간·휴장일·환율은 <a href='{esc(site['url'])}'>{esc(site.get('name') or site['url'])}</a>에서 한국시간으로 볼 수 있어요.</p>")
+    parts.append("<hr><p style='font-size:13px;color:#57606a'>자료: 미국 SEC EDGAR 공시(8-K 항목 2.02, XBRL 재무 자료). "
+                 "숫자는 회사가 SEC에 낸 자료를 프로그램이 그대로 옮겼고, 예상일은 프로그램이 계산했어요. "
+                 "애널리스트 예상치와 주가 흐름은 공개 블로그에 쓸 수 있는 무료 자료가 없어 넣지 않았어요. "
+                 "정보 제공용이며 투자 권유가 아닙니다.</p>")
+    return title, "\n".join(parts)
