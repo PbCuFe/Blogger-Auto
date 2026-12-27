@@ -3,6 +3,7 @@
   "publish_mode": "draft",
   "max_posts_per_day": 1,
   "skip_sunday": true,
+  "late_run_until_hour_kst": 6,
   "holidays_kr": [
     "2026-12-25",
     "2027-01-01",

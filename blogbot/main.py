@@ -80,6 +80,17 @@ def run(mode, fixture=False):
     ids = {p["id"] for p in history["posts"] if p.get("status") in ("draft", "published", "skipped")}
     now = dt.datetime.now(KST)
     today = now.date().isoformat()
+    # GitHub 예약 실행은 몇 시간씩 밀려 자정을 넘기기도 해요. 새벽 6시 전에 돈 실행은,
+    # 어제가 글 올리는 날인데 어제 글이 없으면 어제 몫으로 셉니다.
+    late = cfg.get("late_run_until_hour_kst", 6)
+    if mode == "run" and not fixture and now.hour < late:
+        y = now - dt.timedelta(days=1)
+        y_day = y.date().isoformat()
+        y_ok = not (cfg.get("skip_sunday", True) and y.weekday() == 6) and y_day not in set(cfg.get("holidays_kr", []))
+        if y_ok and today_count(history, y_day) == 0:
+            print(f"새벽 실행이라 어제({y_day}) 몫으로 처리해요.")
+            now = y.replace(hour=23, minute=59)
+            today = y_day
     publish = cfg.get("publish_mode") == "publish"
 
     if mode == "check":
