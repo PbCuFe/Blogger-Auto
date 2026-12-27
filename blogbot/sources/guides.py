@@ -11,7 +11,33 @@ SYSTEM = """당신은 미국 주식을 처음 시작하는 한국 사람에게 �
 - 비유는 글 전체에서 한 번만 씁니다. 같은 내용을 다른 말로 되풀이하지 말고, 문장은 짧게 씁니다. '안녕하세요' 같은 인사로 시작하지 않습니다.
 - 특정 종목 매수·매도 권유, 주가 전망, 수익 약속을 쓰지 않습니다.
 - 세금·법 내용은 '정확한 내용은 국세청이나 전문가에게 확인'하라고 덧붙입니다.
-- 결과는 JSON 하나로만 답합니다."""
+- 결과는 JSON 하나로만 답합니다.
+
+모든 글에 다음 세 가지를 꼭 넣습니다.
+1. 개념 설명: 이 개념이 무엇인지 쉬운 말로 설명합니다.
+2. 따라 해 보는 방법: 독자가 차트나 증권 앱, 공시 화면에서 직접 확인해 볼 수 있는 순서를 '1단계, 2단계'처럼 씁니다. 사실 목록에 없는 앱 메뉴 이름은 지어내지 않고, 사고파는 행동이 아니라 '찾아보고 확인하는' 연습만 씁니다.
+3. 지금 알아야 하는 이유: 이걸 모르면 생기는 실수나, 알면 투자 판단이 어떻게 달라지는지 씁니다. 특정 종목이나 시장 전망은 쓰지 않습니다."""
+
+# 같은 분류 안에서 글 틀을 차례로 돌려 씁니다. 어떤 틀로 썼는지는 state/history.json에 남겨요.
+STYLES = [
+    {"id": "explain", "name": "설명형",
+     "guide": "개념을 처음부터 차근차근 풀어 주는 글입니다. 소제목 순서: 개념 설명 → 왜 중요한지 → 따라 해 보는 방법 → 지금 알아야 하는 이유 → 한 줄 정리."},
+    {"id": "case", "name": "실제 사례형",
+     "guide": "투자자가 흔히 겪는 상황 하나로 시작하는 글입니다. 실제 회사 이름, 날짜, 숫자는 사실 목록에 없으면 만들지 말고 '어떤 투자자가 ~했다'처럼 말로만 그립니다. 소제목 순서: 이런 상황 겪어 보셨나요 → 개념 설명 → 그 상황에서 따라 해 보는 방법 → 지금 알아야 하는 이유 → 한 줄 정리."},
+    {"id": "myth", "name": "흔한 오해형",
+     "guide": "이 개념에 대해 사람들이 흔히 잘못 아는 점 2~3개를 바로잡는 글입니다. 오해 내용도 사실 목록과 어긋나지 않게 씁니다. 소제목 순서: 흔한 오해 → 실제로는(개념 설명) → 제대로 확인하는 방법(따라 해 보기) → 지금 알아야 하는 이유 → 한 줄 정리."},
+]
+
+
+def pick_style(history, label):
+    """같은 분류에서 마지막으로 쓴 틀 다음 틀을 고릅니다."""
+    last = None
+    for p in history.get("posts", []):
+        if p.get("type") == "guide" and (p.get("label") or DEFAULT_LABEL) == label and p.get("style"):
+            last = p["style"]
+    ids = [x["id"] for x in STYLES]
+    i = (ids.index(last) + 1) % len(STYLES) if last in ids else 0
+    return STYLES[i]
 
 FORMAT = """다음 형식의 JSON으로 답하세요.
 {
@@ -23,7 +49,7 @@ FORMAT = """다음 형식의 JSON으로 답하세요.
   "faq": [{"q": "자주 묻는 질문", "a": "짧은 답"}],
   "labels": ["관련 단어", "관련 단어"]
 }
-소제목은 4~6개, 본문 전체는 한국어 1,800자 이상으로 씁니다. 마지막 소제목은 '한 줄 정리'로 합니다."""
+소제목은 5~6개, 본문 전체는 한국어 1,800자 이상으로 씁니다. 마지막 소제목은 '한 줄 정리'로 합니다."""
 
 
 def load_topics(path):
@@ -49,12 +75,17 @@ def find_items(cfg, history_ids, base_dir, limit=1):
     return out
 
 
-def build_material(item):
+def build_material(item, history=None):
     t = item["topic"]
+    label = t.get("label") or DEFAULT_LABEL
+    style = pick_style(history or {}, label)
     return {
+        "style": style["id"],
+        "style_name": style["name"],
+        "style_guide": style["guide"],
         "id": item["id"],
         "type": "guide",
-        "label": t.get("label") or DEFAULT_LABEL,
+        "label": label,
         "topic_title": t["title"],
         "facts": t["facts"],
         "text": t["title"] + "\n" + "\n".join(t["facts"]),
@@ -63,4 +94,7 @@ def build_material(item):
 
 def prompt(material):
     facts = "\n".join(f"- {x}" for x in material["facts"])
-    return SYSTEM, (f"주제: {material['topic_title']}\n\n사실 목록:\n{facts}\n\n" + FORMAT)
+    style = ""
+    if material.get("style_guide"):
+        style = f"이번 글의 틀: {material['style_name']}\n{material['style_guide']}\n\n"
+    return SYSTEM, (f"주제: {material['topic_title']}\n\n{style}사실 목록:\n{facts}\n\n" + FORMAT)

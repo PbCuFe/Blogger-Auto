@@ -147,7 +147,7 @@ def run(mode, fixture=False):
         if fixture or mode == "preview" or today_count(history, today) == 0:
             gcfg = dict(cfg["guides"], order=cfg.get("guide_order", []))
             for it in guides.find_items(gcfg, ids, BASE, limit=1):
-                materials.append(guides.build_material(it))
+                materials.append(guides.build_material(it, history))
             if not any(m["type"] == "guide" for m in materials):
                 print("[해설] 남은 주제가 없어요. topics/guides.json에 주제를 더해 주세요.")
 
@@ -183,7 +183,10 @@ def run(mode, fixture=False):
             continue
 
         record = {"id": material["id"], "type": material["type"], "title": title,
-                  "kst_date": today, "model": model, "problems": problems}
+                  "kst_date": today, "model": model, "problems": problems,
+                  "label": material.get("label")}
+        if material.get("style"):
+            record["style"] = material["style"]
         if problems and publish:
             record["status"] = "skipped"
             print("문제가 있어서 공개 글로 올리지 않았어요.")
