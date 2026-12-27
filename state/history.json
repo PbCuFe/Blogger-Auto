@@ -10,6 +10,19 @@
       "status": "draft",
       "blogger_id": "5045446113707117319",
       "url": "https://stock-market-lighthouse.blogspot.com/"
+    },
+    {
+      "id": "guide:g-dst",
+      "type": "guide",
+      "title": "미국 서머타임이란? 미국 주식 거래 시간이 1시간 바뀌는 이유",
+      "kst_date": "2026-12-28",
+      "model": "gemini-flash-lite-latest",
+      "problems": [],
+      "label": "주식시장 기본 상식",
+      "style": "explain",
+      "status": "draft",
+      "blogger_id": "8826708393317745177",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
