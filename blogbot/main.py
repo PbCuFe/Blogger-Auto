@@ -119,7 +119,7 @@ def run(mode, fixture=False):
             try:
                 wl = wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
                 week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), now)
-                if len(items) >= wcfg.get("min_companies", 3):
+                if len(items) >= max(1, wcfg.get("min_companies", 1)):
                     title, html = sec_weekly.build_post(week, items, cfg)
                     materials.append({"id": week_id, "type": "weekly", "label": wcfg.get("label", "주간 어닝 일정"),
                                       "prebuilt_title": title, "prebuilt_html": html, "text": ""})
