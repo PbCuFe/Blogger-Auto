@@ -38,6 +38,19 @@
       "status": "draft",
       "blogger_id": "3241586553329863669",
       "url": "https://stock-market-lighthouse.blogspot.com/"
+    },
+    {
+      "id": "guide:g-ticker",
+      "type": "guide",
+      "title": "미국 주식 티커의 모든 것: 흔한 오해와 정확히 읽는 방법",
+      "kst_date": "2026-12-30",
+      "model": "gemini-flash-lite-latest",
+      "problems": [],
+      "label": "주식시장 기본 상식",
+      "style": "myth",
+      "status": "draft",
+      "blogger_id": "6781668726985253910",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
