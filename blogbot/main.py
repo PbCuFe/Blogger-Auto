@@ -45,7 +45,7 @@ def today_count(history, today):
 
 
 def write_post(cfg, material, api_key, fixture=False):
-    """AI 글쓰기 + 검사. 한 번 실패하면 한 번 더 써 봅니다."""
+    """AI 글쓰기 + 검사. 문제가 있으면 두 번까지 다시 쓰고, 가장 나은 글을 씁니다."""
     if material["type"] == "earnings":
         system, user = sec_earnings.prompt(material)
         min_chars = cfg["earnings"].get("min_chars", 1200)
@@ -55,22 +55,33 @@ def write_post(cfg, material, api_key, fixture=False):
         min_chars = cfg["guides"].get("min_chars", 1300)
         extra = []
     last = None
-    for attempt in range(2):
+    best = None
+    models = list(cfg["gemini_models"])
+    for attempt in range(3):
         if fixture:
             model = "fixture"
             post = load_json(os.path.join(BASE, "tests", "fixtures", f"ai_{material['type']}.json"))
         else:
-            hint = "" if attempt == 0 else (
-                "\n\n주의: 지난번 글에 문제가 있었어요: " + "; ".join(last[1]) +
-                ". 원문에 있는 숫자만 쓰고 직접 계산하지 마세요.")
-            model, post = gemini.generate_json(api_key, cfg["gemini_models"], system, user + hint)
+            hint = ""
+            use_models = models
+            if attempt > 0:
+                hint = "\n\n주의: 지난번 글에 문제가 있었어요: " + "; ".join(last[1]) + "."
+                if any("짧아요" in x for x in last[1]):
+                    hint += (f" 이번에는 띄어쓰기를 빼고 {min_chars + 500}자 이상이 되게 훨씬 길게 쓰세요."
+                             " 소제목마다 단락 3개, 단락마다 4문장 이상 쓰고, 사실 목록 안의 내용을 더 자세히 풀어 주세요.")
+                    # 다시 쓸 때는 더 길게 잘 쓰는 일반 flash 모델을 먼저 써 봐요
+                    use_models = sorted(models, key=lambda n: "lite" in n.lower())
+                if any("숫자" in x for x in last[1]):
+                    hint += " 원문에 있는 숫자만 쓰고 직접 계산하지 마세요."
+            model, post = gemini.generate_json(api_key, use_models, system, user + hint)
         problems, bad = checks.check_post(post, material["text"], min_chars=min_chars, extra_allowed=extra)
         last = (post, problems, model)
-        if not problems:
+        score = (len(problems), -len(checks.all_text(post)))
+        if best is None or score < best[0]:
+            best = (score, last)
+        if not problems or fixture:
             break
-        if fixture:
-            break
-    return last
+    return best[1]
 
 
 def run(mode, fixture=False):
