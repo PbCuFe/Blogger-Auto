@@ -6,7 +6,8 @@ import unittest
 from blogbot import main
 
 KST = main.KST
-CFG = json.load(open(os.path.join(main.BASE, "config.json"), encoding="utf-8"))
+with open(os.path.join(main.BASE, "config.json"), encoding="utf-8") as _f:
+    CFG = json.load(_f)
 
 
 def at(day, hour):
@@ -28,7 +29,9 @@ def simulate(history, start, days):
 
 class ScheduleTest(unittest.TestCase):
     def test_this_week_transition(self):
-        history = json.load(open(os.path.join(main.BASE, "state", "history.json"), encoding="utf-8"))
+        # 12-30 바꿀 때의 기록: 수요일 글과 다음 월요일 글은 이미 있었어요
+        history = {"posts": [{"slot": "2026-12-30:주식시장 기본 상식", "status": "draft"},
+                             {"slot": "2027-01-04:주식시장 기본 상식", "status": "draft"}]}
         made = simulate(history, "2026-12-30", 8)
         self.assertEqual(made, [
             ("2026-12-30", "2026-12-31", "쉽게 이해하는 차트"),
