@@ -80,7 +80,7 @@ def _bars(rows):
     return [{"o": r["o"], "h": r["h"], "l": r["l"], "c": r["c"]} for r in rows]
 
 
-def render(rows, i, kind, before=80, after=40, title=None, note=None, mark_t=None):
+def render(rows, i, kind, before=80, after=40, title=None, note=None, mark_t=None, where="above"):
     w = rows[max(0, i - before):i + after + 1]
     j = i - max(0, i - before)
     c = charts._Canvas(_bars(w), [r["v"] or 0 for r in w], title or "")
@@ -92,28 +92,35 @@ def render(rows, i, kind, before=80, after=40, title=None, note=None, mark_t=Non
         for p, col, lab in ((50, "#bf8700", "50일 이동평균선"), (200, "#8250df", "200일 이동평균선")):
             vals = [_ma(full_cl, p, start + k) or full_cl[start + k] for k in range(len(w))]
             c.line(vals, col, lab, dash=(p == 200))
-    c.note(j / (len(w) - 1) if mark_t is None else mark_t, note or LABEL.get(kind, ""), "above", dy=34)
+    c.note(j / (len(w) - 1) if mark_t is None else mark_t, note or LABEL.get(kind, ""), where, dy=34)
     d0, d1 = w[0]["date"], w[-1]["date"]
     span = f"{d0[:4]}.{d0[4:6]}~{d1[:4]}.{d1[4:6]}"
     c.out.append(f"<text x='{charts.PX0}' y='{charts.H - 18}' font-size='11' fill='{charts.MUTED}'>기간: {esc(span)}</text>")
     return c
 
 
-def figure(rows, i, kind, after_days=40):
+def _finish(c, rows, i, label, after_days=40):
     name = rows[i]["name"]
     d = rows[i]["date"]
     r = outcome(rows, i, after_days)
-    good = r > 0
-    title = f"실제 사례: {name} {d[:4]}년 {int(d[4:6])}월 {LABEL[kind]}"
-    c = render(rows, i, kind, title=title)
-    word = "올랐어요" if good else "내렸어요"
-    cap = f"{name}, {d[:4]}년 {int(d[4:6])}월 {int(d[6:])}일 {LABEL[kind]}. 그 뒤 약 두 달(40거래일) 동안 종가 기준 {abs(r) * 100:.0f}% {word}."
+    if abs(r) < 0.02:
+        res = "거의 제자리였어요"
+    else:
+        res = f"{abs(r) * 100:.0f}% {'올랐어요' if r > 0 else '내렸어요'}"
+    cap = f"{name}, {d[:4]}년 {int(d[4:6])}월 {int(d[6:])}일 {label}. 그 뒤 약 두 달(40거래일) 동안 종가 기준 {res}."
     html = c.svg(cap)
-    # 가상 예시용 문구를 실제 사례용으로 바꿔요
     html = html.replace("가상의 예시 차트", "실제 과거 차트")
     html = html.replace("※ 이해를 돕기 위해 직접 그린 가상의 예시예요. 실제 종목의 차트가 아니에요.",
                         f"※ {DISCLAIM}<br>{CREDIT}")
-    return html, good
+    return html, r > 0
+
+
+def figure(rows, i, kind, after_days=40):
+    name = rows[i]["name"]
+    d = rows[i]["date"]
+    title = f"실제 사례: {name} {d[:4]}년 {int(d[4:6])}월 {LABEL[kind]}"
+    c = render(rows, i, kind, title=title)
+    return _finish(c, rows, i, LABEL[kind], after_days)
 
 
 def cases_for(cfg, key, kind, today=None, seed=0, need=("good", "bad"), log=print):
@@ -150,17 +157,23 @@ def section(htmls):
 
 
 def picked_figures(key, picked):
-    """사람이 골라 둔 사례: [{"code","date"(신호 날짜 YYYYMMDD),"kind","note"}]."""
+    """사람이 골라 둔 사례: [{"code","date"(신호 날짜 YYYYMMDD),"kind"}]. kind가 cup이면 컵·손잡이를 표시해요."""
     out = []
     for p in picked:
         d = dt.datetime.strptime(p["date"], "%Y%m%d").date()
-        rows = get_rows(key, p["code"], (d - dt.timedelta(days=420)).strftime("%Y%m%d"),
-                        (d + dt.timedelta(days=100)).strftime("%Y%m%d"))
+        rows = get_rows(key, p["code"], "20200102", (d + dt.timedelta(days=100)).strftime("%Y%m%d"))
         idx = [k for k, r in enumerate(rows) if r["date"] >= p["date"]]
         if not idx:
             continue
-        LABEL.setdefault(p["kind"], p.get("note") or p["kind"])
-        html, _ = figure(rows, idx[0], p["kind"])
+        h = idx[0]
+        if p["kind"] == "cup":
+            cand = [x for x in cup_candidates(rows) if x[3] == h]
+            if not cand:
+                continue
+            title = f"실제 사례: {rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 컵앤핸들"
+            html, _ = _finish(cup_figure(rows, cand[0], title), rows, h, "손잡이 고점 돌파")
+        else:
+            html, _ = figure(rows, h, p["kind"])
         out.append(html)
     return out
 
@@ -213,7 +226,7 @@ def cup_candidates(rows):
 def cup_figure(rows, cand, title=None):
     i, kb, j, h = cand
     before = h - i + 25
-    c = render(rows, h, "cup", before=before, after=40, title=title or "", note="손잡이 고점 돌파")
+    c = render(rows, h, "cup", before=before, after=40, title=title or "", note="손잡이 고점 돌파", where="below")
     s0 = max(0, h - before)
     tot = len(rows[s0:h + 41]) - 1
     c.span((i - s0) / tot, (j - s0) / tot, "컵")

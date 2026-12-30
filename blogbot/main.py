@@ -188,7 +188,11 @@ def run(mode, fixture=False):
     if mode == "casepreview":
         # 실제 사례 그림 미리보기: 로그에 그림을 찍기만 하고 글은 올리지 않아요
         rc = cfg.get("real_cases") or {}
-        for tid, kind in (rc.get("topics") or {}).items():
+        only = os.environ.get("CASE_TOPIC", "")
+        tids = [(t, "picked") for t in (rc.get("picked") or {})] + list((rc.get("topics") or {}).items())
+        for tid, kind in tids:
+            if only and tid != only:
+                continue
             html = real_cases_html(cfg, tid)
             print(f"=====CASE {tid} {kind} {'있음' if html else '없음'}=====")
             if html:

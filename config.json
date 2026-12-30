@@ -188,6 +188,19 @@
       "g-c-breakout-volume": "volume_spike",
       "g-c-accumulation": "volume_spike"
     },
-    "picked": {}
+    "picked": {
+      "g-c-cup-handle": [
+        {
+          "code": "035420",
+          "date": "20210623",
+          "kind": "cup"
+        },
+        {
+          "code": "006400",
+          "date": "20210805",
+          "kind": "cup"
+        }
+      ]
+    }
   }
 }
