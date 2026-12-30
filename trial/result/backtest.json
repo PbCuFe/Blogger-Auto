@@ -54,11 +54,11 @@
   },
   {
    "ticker": "TSLA",
-   "actual": "2026-10-02",
-   "pred": "2026-10-01",
-   "diff_days": 1,
-   "session_actual": "pre",
-   "session_pred": "pre"
+   "actual": "2026-10-21",
+   "pred": "2026-10-21",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
   },
   {
    "ticker": "JPM",
@@ -136,14 +136,6 @@
    "diff_days": -1,
    "session_actual": "pre",
    "session_pred": "pre"
-  },
-  {
-   "ticker": "ABBV",
-   "actual": "2026-10-05",
-   "pred": "2026-10-02",
-   "diff_days": 3,
-   "session_actual": "post",
-   "session_pred": "post"
   },
   {
    "ticker": "ABBV",
@@ -434,11 +426,6 @@
    "session_pred": "pre"
   },
   {
-   "ticker": "MRVL",
-   "actual": "2026-11-02",
-   "pred": null
-  },
-  {
    "ticker": "ANET",
    "actual": "2026-11-03",
    "pred": "2026-11-03",
@@ -472,11 +459,11 @@
   },
   {
    "ticker": "SMCI",
-   "actual": "2026-10-20",
-   "pred": "2026-10-22",
-   "diff_days": -2,
+   "actual": "2026-11-03",
+   "pred": "2026-11-03",
+   "diff_days": 0,
    "session_actual": "post",
-   "session_pred": "pre"
+   "session_pred": "post"
   },
   {
    "ticker": "C",
