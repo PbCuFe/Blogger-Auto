@@ -7,7 +7,11 @@ import urllib.parse
 
 from .. import http
 
-API = "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"
+# 서비스 주소가 바뀔 때가 있어서 새 주소(V3)부터 차례로 시도해요.
+APIS = [
+    "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo",
+    "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo",
+]
 SOURCE = "금융위원회 주식시세정보(공공데이터포털)"
 
 
@@ -25,7 +29,18 @@ def daily(key, code, begin, end, rows=400):
         key = urllib.parse.unquote(key)
     q = {"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": 1,
          "likeSrtnCd": code, "beginBasDt": begin, "endBasDt": end}
-    data = http.get_json(API + "?" + urllib.parse.urlencode(q), timeout=60)
+    last = None
+    for api in APIS:
+        try:
+            data = http.get_json(api + "?" + urllib.parse.urlencode(q), timeout=60)
+            break
+        except http.HttpError as e:
+            last = e
+            if "NO_OPENAPI_SERVICE" in (e.body or ""):
+                continue
+            raise
+    else:
+        raise last
     body = data.get("response", {}).get("body", {})
     items = (body.get("items") or {}).get("item") or []
     if isinstance(items, dict):
