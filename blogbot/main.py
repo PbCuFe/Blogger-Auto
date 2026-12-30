@@ -59,6 +59,25 @@ def done_slots(history):
     return {p["slot"] for p in history["posts"] if p.get("slot") and p.get("status") in DONE}
 
 
+def real_cases_html(cfg, topic_id, fixture=False):
+    """차트 글이면 한국 주식 실제 과거 사례 그림을 붙여요. 실패해도 글은 그대로 만들어요."""
+    rc = cfg.get("real_cases") or {}
+    key = "" if fixture else env("DATA_GO_KR_KEY", required=False)
+    if not (rc.get("enabled") and key):
+        return ""
+    try:
+        from . import real_cases
+        kind = (rc.get("topics") or {}).get(topic_id)
+        if kind:
+            seed = sum(ord(ch) for ch in topic_id)
+            return real_cases.section(real_cases.cases_for(rc, key, kind, seed=seed))
+        picked = (rc.get("picked") or {}).get(topic_id) or []
+        return real_cases.section(real_cases.picked_figures(key, picked)) if picked else ""
+    except Exception as e:
+        print(f"[실제 사례] 만들지 못했어요(글은 그대로 올려요): {str(e)[:200]}")
+        return ""
+
+
 def pending_slots(cfg, history, now, live=True):
     """지금 만들어야 할 글 목록. live가 아니면(미리보기) 오늘 몫, 없으면 금요일 몫을 보여 줘요."""
     today = now.date().isoformat()
@@ -133,6 +152,16 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "casepreview":
+        # 실제 사례 그림 미리보기: 로그에 그림을 찍기만 하고 글은 올리지 않아요
+        rc = cfg.get("real_cases") or {}
+        for tid, kind in (rc.get("topics") or {}).items():
+            html = real_cases_html(cfg, tid)
+            print(f"=====CASE {tid} {kind} {'있음' if html else '없음'}=====")
+            if html:
+                print(html)
+                print("=====END=====")
+        return 0
 
     # 올릴 날 하루 전에 미리 만들어요(config.json의 schedule).
     # GitHub 예약 실행은 몇 시간씩 밀려 자정을 넘기기도 해서, 어제 몫이 빠졌으면 같이 만들어요.
@@ -171,6 +200,7 @@ def run(mode, fixture=False):
             found = guides.find_items(gcfg, taken, BASE, limit=1)
             if found:
                 m = guides.build_material(found[0], history)
+                m["real_cases_html"] = real_cases_html(cfg, found[0]["topic"]["id"], fixture)
             else:
                 print(f"[해설] '{label}' 분류에 남은 주제가 없어요. topics/guides.json에 주제를 더해 주세요.")
         if m:
@@ -310,7 +340,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview"):
         print(__doc__)
         sys.exit(2)
     try:

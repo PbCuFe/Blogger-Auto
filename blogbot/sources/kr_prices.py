@@ -25,36 +25,48 @@ def _num(v):
         return None
 
 
-def daily(key, code, begin, end, rows=400):
+_good_api = []
+
+
+def _page(key, code, begin, end, page, rows):
+    q = {"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": page,
+         "likeSrtnCd": code, "beginBasDt": begin, "endBasDt": end}
+    last = None
+    for api in (_good_api or APIS):
+        try:
+            data = http.get_json(api + "?" + urllib.parse.urlencode(q), timeout=60)
+            if not _good_api:
+                _good_api.append(api)
+            return data
+        except http.HttpError as e:
+            last = e
+            if "NO_OPENAPI_SERVICE" in (e.body or ""):
+                continue
+            raise
+    raise last
+
+
+def daily(key, code, begin, end, rows=1000):
     """code: 6자리 종목코드, begin/end: 'YYYYMMDD'. 날짜 오름차순 [{date,o,h,l,c,v,name}]."""
     key = key.strip()
     if "%" in key:  # 'Encoding' 키를 넣었으면 한 번 풀어서 써요
         key = urllib.parse.unquote(key)
-    q = {"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": 1,
-         "likeSrtnCd": code, "beginBasDt": begin, "endBasDt": end}
-    last = None
-    for api in APIS:
-        try:
-            data = http.get_json(api + "?" + urllib.parse.urlencode(q), timeout=60)
-            break
-        except http.HttpError as e:
-            last = e
-            if "NO_OPENAPI_SERVICE" in (e.body or ""):
-                print(f"[시세] 없는 주소: {api.split('1160100/')[1]}")
-                continue
-            raise
-    else:
-        raise last
-    body = data.get("response", {}).get("body", {})
-    items = (body.get("items") or {}).get("item") or []
-    if isinstance(items, dict):
-        items = [items]
     out = []
-    for it in items:
-        if it.get("srtnCd") != code:
-            continue
-        out.append({"date": it.get("basDt"), "name": it.get("itmsNm"),
-                    "o": _num(it.get("mkp")), "h": _num(it.get("hipr")), "l": _num(it.get("lopr")),
-                    "c": _num(it.get("clpr")), "v": _num(it.get("trqu"))})
+    for page in range(1, 6):
+        data = _page(key, code, begin, end, page, rows)
+        body = data.get("response", {}).get("body", {})
+        items = (body.get("items") or {}).get("item") or []
+        if isinstance(items, dict):
+            items = [items]
+        for it in items:
+            if it.get("srtnCd") != code:
+                continue
+            out.append({"date": it.get("basDt"), "name": it.get("itmsNm"),
+                        "o": _num(it.get("mkp")), "h": _num(it.get("hipr")), "l": _num(it.get("lopr")),
+                        "c": _num(it.get("clpr")), "v": _num(it.get("trqu"))})
+        total = int(body.get("totalCount") or 0)
+        if page * rows >= total or not items:
+            break
+    out = [r for r in out if r["c"] and r["o"] and r["h"] and r["l"]]
     out.sort(key=lambda x: x["date"])
     return out

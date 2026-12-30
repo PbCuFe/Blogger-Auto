@@ -46,6 +46,8 @@ def to_html(post, material, cfg, warnings=None):
         parts.append(f"<h2>{esc(s.get('heading'))}</h2>")
         for p in s.get("paragraphs", []) or []:
             parts.append(f"<p>{esc(p)}</p>")
+    if material.get("real_cases_html"):
+        parts.append(material["real_cases_html"])  # 프로그램이 공공데이터로 그린 실제 사례(AI 글 아님)
     faq = post.get("faq") or []
     if faq:
         parts.append("<h2>자주 묻는 질문</h2>")

@@ -1,0 +1,157 @@
+"""차트 글에 넣는 '한국 주식 실제 과거 사례' 그림.
+
+- 자료: 금융위원회 주식시세정보(공공데이터포털, 공공누리 제1유형 — 출처를 꼭 적어요).
+- 추천처럼 보이지 않게: 6개월 이상 지난 구간만, 지금 가격은 안 보여 줘요.
+  잘된 사례와 안 된 사례를 같이 싣고, 매수·매도 권유가 아니라고 적어요.
+- 규칙이 분명한 신호(골든크로스, 신고가 돌파, 갭 상승, 거래량 급증)는 프로그램이 찾고,
+  모양을 봐야 하는 패턴은 config.json의 real_cases.picked에 미리 골라 둔 사례만 써요.
+- 주가는 수정주가가 아니라서, 하루 30% 넘게 움직인 구간(분할·병합 등)은 건너뛰어요.
+"""
+import datetime as dt
+import random
+
+from . import charts
+from .sources import kr_prices
+from .textutil import esc
+
+DISCLAIM = "과거 사례이며 매수·매도 권유가 아니에요. 같은 신호도 결과는 종목과 시기마다 달라요."
+CREDIT = f"자료: {kr_prices.SOURCE}, 공공누리 제1유형"
+
+
+def _ma(cl, p, i):
+    if i + 1 < p:
+        return None
+    return sum(cl[i + 1 - p:i + 1]) / p
+
+
+def _clean(rows, i0, i1):
+    for i in range(max(1, i0), min(len(rows), i1)):
+        if abs(rows[i]["c"] / rows[i - 1]["c"] - 1) > 0.3:
+            return False
+    return True
+
+
+# ---------------------------------------------------------------- 신호 찾기
+def find_events(rows, kind):
+    cl = [r["c"] for r in rows]
+    vol = [r["v"] or 0 for r in rows]
+    out = []
+    for i in range(260, len(rows) - 61):
+        avgv = sum(vol[i - 50:i]) / 50 or 1
+        if kind == "golden_cross":
+            a0, b0, a1, b1 = _ma(cl, 50, i - 1), _ma(cl, 200, i - 1), _ma(cl, 50, i), _ma(cl, 200, i)
+            hit = a0 is not None and b0 is not None and a0 <= b0 and a1 > b1
+        elif kind == "new_high":
+            hit = cl[i] > max(r["h"] for r in rows[i - 250:i]) and vol[i] >= 1.5 * avgv \
+                and cl[i - 1] <= max(r["h"] for r in rows[i - 251:i - 1])
+        elif kind == "gap_up":
+            hit = rows[i]["l"] > rows[i - 1]["h"] * 1.03 and vol[i] >= 2 * avgv
+        elif kind == "volume_spike":
+            hit = vol[i] >= 3 * avgv and cl[i] > cl[i - 1] * 1.02
+        else:
+            hit = False
+        if hit and _clean(rows, i - 80, i + 61):
+            out.append(i)
+    # 같은 신호가 몰려 나오면 첫 번째만
+    keep = []
+    for i in out:
+        if not keep or i - keep[-1] > 40:
+            keep.append(i)
+    return keep
+
+
+def outcome(rows, i, days=40):
+    return rows[min(len(rows) - 1, i + days)]["c"] / rows[i]["c"] - 1
+
+
+# ---------------------------------------------------------------- 그리기
+LABEL = {"golden_cross": "골든크로스", "new_high": "1년 신고가 돌파", "gap_up": "갭 상승", "volume_spike": "거래량 급증"}
+
+
+def _bars(rows):
+    return [{"o": r["o"], "h": r["h"], "l": r["l"], "c": r["c"]} for r in rows]
+
+
+def render(rows, i, kind, before=80, after=40, title=None, note=None, mark_t=None):
+    w = rows[max(0, i - before):i + after + 1]
+    j = i - max(0, i - before)
+    c = charts._Canvas(_bars(w), [r["v"] or 0 for r in w], title or "")
+    c.draw_base()
+    c.draw_candles()
+    full_cl = [r["c"] for r in rows]
+    start = max(0, i - before)
+    if kind == "golden_cross":
+        for p, col, lab in ((50, "#bf8700", "50일 이동평균선"), (200, "#8250df", "200일 이동평균선")):
+            vals = [_ma(full_cl, p, start + k) or full_cl[start + k] for k in range(len(w))]
+            c.line(vals, col, lab, dash=(p == 200))
+    c.note(j / (len(w) - 1) if mark_t is None else mark_t, note or LABEL.get(kind, ""), "above", dy=34)
+    d0, d1 = w[0]["date"], w[-1]["date"]
+    span = f"{d0[:4]}.{d0[4:6]}~{d1[:4]}.{d1[4:6]}"
+    c.out.append(f"<text x='{charts.PX0}' y='{charts.H - 18}' font-size='11' fill='{charts.MUTED}'>기간: {esc(span)}</text>")
+    return c
+
+
+def figure(rows, i, kind, after_days=40):
+    name = rows[i]["name"]
+    d = rows[i]["date"]
+    r = outcome(rows, i, after_days)
+    good = r > 0
+    title = f"실제 사례: {name} {d[:4]}년 {int(d[4:6])}월 {LABEL[kind]}"
+    c = render(rows, i, kind, title=title)
+    word = "올랐어요" if good else "내렸어요"
+    cap = f"{name}, {d[:4]}년 {int(d[4:6])}월 {int(d[6:])}일 {LABEL[kind]}. 그 뒤 약 두 달(40거래일) 동안 종가 기준 {abs(r) * 100:.0f}% {word}."
+    html = c.svg(cap)
+    # 가상 예시용 문구를 실제 사례용으로 바꿔요
+    html = html.replace("가상의 예시 차트", "실제 과거 차트")
+    html = html.replace("※ 이해를 돕기 위해 직접 그린 가상의 예시예요. 실제 종목의 차트가 아니에요.",
+                        f"※ {DISCLAIM}<br>{CREDIT}")
+    return html, good
+
+
+def cases_for(cfg, key, kind, today=None, seed=0, need=("good", "bad"), log=print):
+    """잘된 사례 1개, 안 된 사례 1개를 찾아 그림 HTML 목록을 돌려줘요."""
+    today = today or dt.date.today()
+    end = (today - dt.timedelta(days=183 + 70)).strftime("%Y%m%d")   # 신호+두 달이 6개월 전에 끝나게
+    universe = list(cfg.get("universe", []))
+    random.Random(seed).shuffle(universe)
+    found = {}
+    for code in universe[: cfg.get("max_stocks", 12)]:
+        try:
+            rows = kr_prices.daily(key, code, "20200102", end)
+        except Exception as e:
+            log(f"[실제 사례] {code} 시세를 못 받았어요: {str(e)[:120]}")
+            continue
+        if len(rows) < 330:
+            continue
+        for i in reversed(find_events(rows, kind)):
+            html, good = figure(rows, i, kind)
+            k = "good" if good else "bad"
+            if k in need and k not in found:
+                found[k] = html
+        if all(k in found for k in need):
+            break
+    return [found[k] for k in need if k in found]
+
+
+def section(htmls):
+    if not htmls:
+        return ""
+    return ("<h2>실제 과거 사례로 보기</h2>"
+            "<p>아래는 한국 주식에서 실제로 나왔던 같은 신호예요. 잘된 경우와 그렇지 않은 경우를 함께 보면, "
+            "신호 하나만 믿기보다 시장 흐름과 거래량을 같이 봐야 한다는 걸 알 수 있어요.</p>" + "".join(htmls))
+
+
+def picked_figures(key, picked):
+    """사람이 골라 둔 사례: [{"code","date"(신호 날짜 YYYYMMDD),"kind","note"}]."""
+    out = []
+    for p in picked:
+        d = dt.datetime.strptime(p["date"], "%Y%m%d").date()
+        rows = kr_prices.daily(key, p["code"], (d - dt.timedelta(days=420)).strftime("%Y%m%d"),
+                               (d + dt.timedelta(days=100)).strftime("%Y%m%d"))
+        idx = [k for k, r in enumerate(rows) if r["date"] >= p["date"]]
+        if not idx:
+            continue
+        LABEL.setdefault(p["kind"], p.get("note") or p["kind"])
+        html, _ = figure(rows, idx[0], p["kind"])
+        out.append(html)
+    return out
