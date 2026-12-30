@@ -1,0 +1,38 @@
+"""한국 주식 하루 시세(공공데이터포털 금융위원회_주식시세정보).
+
+이용허락: 공공누리 제1유형(출처표시) — 글에 '출처: 금융위원회(공공데이터포털)'를 적어요.
+2020년 1월 2일 거래분부터 있고, 다음 영업일 오후 1시 이후에 갱신돼요.
+"""
+import urllib.parse
+
+from .. import http
+
+API = "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"
+SOURCE = "금융위원회 주식시세정보(공공데이터포털)"
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def daily(key, code, begin, end, rows=400):
+    """code: 6자리 종목코드, begin/end: 'YYYYMMDD'. 날짜 오름차순 [{date,o,h,l,c,v,name}]."""
+    q = {"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": 1,
+         "likeSrtnCd": code, "beginBasDt": begin, "endBasDt": end}
+    data = http.get_json(API + "?" + urllib.parse.urlencode(q), timeout=60)
+    body = data.get("response", {}).get("body", {})
+    items = (body.get("items") or {}).get("item") or []
+    if isinstance(items, dict):
+        items = [items]
+    out = []
+    for it in items:
+        if it.get("srtnCd") != code:
+            continue
+        out.append({"date": it.get("basDt"), "name": it.get("itmsNm"),
+                    "o": _num(it.get("mkp")), "h": _num(it.get("hipr")), "l": _num(it.get("lopr")),
+                    "c": _num(it.get("clpr")), "v": _num(it.get("trqu"))})
+    out.sort(key=lambda x: x["date"])
+    return out
