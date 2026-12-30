@@ -118,7 +118,7 @@ def _finish(c, rows, i, label, after_days=40):
 def figure(rows, i, kind, after_days=40):
     name = rows[i]["name"]
     d = rows[i]["date"]
-    title = f"실제 사례: {name} {d[:4]}년 {int(d[4:6])}월 {LABEL[kind]}"
+    title = f"{name} {d[:4]}년 {int(d[4:6])}월 {LABEL[kind]}"
     c = render(rows, i, kind, title=title)
     return _finish(c, rows, i, LABEL[kind], after_days)
 
@@ -142,18 +142,25 @@ def cases_for(cfg, key, kind, today=None, seed=0, need=("good", "bad"), log=prin
             html, good = figure(rows, i, kind)
             k = "good" if good else "bad"
             if k in need and k not in found:
-                found[k] = html
+                found[k] = {"html": html, "good": good, "name": rows[i]["name"], "date": rows[i]["date"]}
         if all(k in found for k in need):
             break
     return [found[k] for k in need if k in found]
 
 
-def section(htmls):
-    if not htmls:
+def section(items):
+    """본문 아래에 '성공사례 - 종목 25년 4월', '실패사례 - 종목 21년 8월'처럼 나눠서 넣어요(성공 먼저)."""
+    if not items:
         return ""
-    return ("<h2>실제 과거 사례로 보기</h2>"
-            "<p>아래는 한국 주식에서 실제로 나왔던 같은 신호예요. 잘된 경우와 그렇지 않은 경우를 함께 보면, "
-            "신호 하나만 믿기보다 시장 흐름과 거래량을 같이 봐야 한다는 걸 알 수 있어요.</p>" + "".join(htmls))
+    items = sorted(items, key=lambda x: not x["good"])
+    parts = ["<h2>실제 과거 사례로 보기</h2>",
+             "<p>아래는 한국 주식에서 실제로 나왔던 같은 모양(신호)이에요. 잘된 경우와 그렇지 않은 경우를 함께 보면, "
+             "모양 하나만 믿기보다 거래량과 위쪽 예전 고점, 시장 흐름을 같이 봐야 한다는 걸 알 수 있어요.</p>"]
+    for it in items:
+        d = it["date"]
+        head = f"{'성공사례' if it['good'] else '실패사례'} - {it['name']} {d[2:4]}년 {int(d[4:6])}월"
+        parts.append(f"<h3>{esc(head)}</h3>" + it["html"])
+    return "".join(parts)
 
 
 def picked_figures(key, picked):
@@ -170,13 +177,14 @@ def picked_figures(key, picked):
             cand = [x for x in cup_candidates(rows) if x[3] == h]
             if not cand:
                 continue
-            tag = {"good": "잘된 사례", "bad": "잘 안 된 사례"}.get(p.get("role"), "")
-            title = f"{tag + ': ' if tag else '실제 사례: '}{rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 컵앤핸들"
+            title = f"{rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 컵앤핸들"
             html, good = _finish(cup_figure(rows, cand[0], title), rows, h, "손잡이 고점 돌파")
-            html += cup_reason(cup_metrics(rows, cand[0]), good if not p.get("role") else p["role"] == "good")
+            if p.get("role"):
+                good = p["role"] == "good"
+            html += cup_reason(cup_metrics(rows, cand[0]), good)
         else:
-            html, _ = figure(rows, h, p["kind"])
-        out.append(html)
+            html, good = figure(rows, h, p["kind"])
+        out.append({"html": html, "good": good, "name": rows[h]["name"], "date": rows[h]["date"]})
     return out
 
 

@@ -38,3 +38,11 @@ class RealCaseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SectionTest(unittest.TestCase):
+    def test_success_first_with_headings(self):
+        items = [{"html": "<p>b</p>", "good": False, "name": "삼성SDI", "date": "20210805"},
+                 {"html": "<p>a</p>", "good": True, "name": "한국전력", "date": "20250421"}]
+        h = real_cases.section(items)
+        self.assertLess(h.index("성공사례 - 한국전력 25년 4월"), h.index("실패사례 - 삼성SDI 21년 8월"))
