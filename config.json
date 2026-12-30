@@ -191,14 +191,16 @@
     "picked": {
       "g-c-cup-handle": [
         {
-          "code": "035420",
-          "date": "20210623",
-          "kind": "cup"
+          "code": "015760",
+          "date": "20250421",
+          "kind": "cup",
+          "role": "good"
         },
         {
           "code": "006400",
           "date": "20210805",
-          "kind": "cup"
+          "kind": "cup",
+          "role": "bad"
         }
       ]
     }
