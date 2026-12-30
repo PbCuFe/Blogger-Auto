@@ -67,8 +67,11 @@ def find_items(cfg, history_ids, base_dir, limit=1):
     # 분류 순서(guide_order)대로, 같은 분류 안에서는 파일 순서대로
     topics = sorted(enumerate(topics), key=lambda x: (rank.get(x[1].get("label") or DEFAULT_LABEL, len(rank)), x[0]))
     topics = [t for _, t in topics]
+    only = cfg.get("only_label")
     out = []
     for t in topics:
+        if only and (t.get("label") or DEFAULT_LABEL) != only:
+            continue
         item_id = f"guide:{t['id']}"
         if item_id in history_ids:
             continue

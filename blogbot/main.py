@@ -40,8 +40,40 @@ def env(name, required=True):
     return v
 
 
-def today_count(history, today):
-    return sum(1 for p in history["posts"] if p.get("kst_date") == today and p.get("status") in ("draft", "published"))
+DONE = ("draft", "published")
+
+
+def slots_for(cfg, gen_date):
+    """이 날(한국 날짜) 미리 만들어 둘 글 목록. 각 글은 언제 올릴 글인지(for_date)를 가져요."""
+    out = []
+    for s in cfg.get("schedule", {}).get(str(gen_date.weekday()), []):
+        for_date = gen_date + dt.timedelta(days=s.get("days_ahead", 1))
+        out.append({"kind": s["kind"], "label": s["label"], "for_date": for_date.isoformat(),
+                    "fallback_label": s.get("fallback_label"),
+                    "key": f"{for_date.isoformat()}:{s['label']}"})
+    return out
+
+
+def done_slots(history):
+    return {p["slot"] for p in history["posts"] if p.get("slot") and p.get("status") in DONE}
+
+
+def pending_slots(cfg, history, now, live=True):
+    """지금 만들어야 할 글 목록. live가 아니면(미리보기) 오늘 몫, 없으면 금요일 몫을 보여 줘요."""
+    today = now.date().isoformat()
+    gen_days = [now.date() - dt.timedelta(days=1), now.date()]
+    if not live:
+        gen_days = [now.date()] if slots_for(cfg, now.date()) else [now.date() + dt.timedelta(days=(4 - now.weekday()) % 7)]
+    done = done_slots(history)
+    todo = []
+    for g in gen_days:
+        for sl in slots_for(cfg, g):
+            if sl["key"] in done or any(x["key"] == sl["key"] for x in todo):
+                continue
+            if live and sl["for_date"] < today:
+                continue  # 올릴 날이 이미 지난 글은 만들지 않아요
+            todo.append(sl)
+    return todo
 
 
 def write_post(cfg, material, api_key, fixture=False):
@@ -91,83 +123,62 @@ def run(mode, fixture=False):
     ids = {p["id"] for p in history["posts"] if p.get("status") in ("draft", "published", "skipped")}
     now = dt.datetime.now(KST)
     today = now.date().isoformat()
-    # GitHub 예약 실행은 몇 시간씩 밀려 자정을 넘기기도 해요. 새벽 6시 전에 돈 실행은,
-    # 어제가 글 올리는 날인데 어제 글이 없으면 어제 몫으로 셉니다.
-    late = cfg.get("late_run_until_hour_kst", 6)
-    if mode == "run" and not fixture and now.hour < late:
-        y = now - dt.timedelta(days=1)
-        y_day = y.date().isoformat()
-        y_ok = not (cfg.get("skip_sunday", True) and y.weekday() == 6) and y_day not in set(cfg.get("holidays_kr", []))
-        if y_ok and today_count(history, y_day) == 0:
-            print(f"새벽 실행이라 어제({y_day}) 몫으로 처리해요.")
-            now = y.replace(hour=23, minute=59)
-            today = y_day
     publish = cfg.get("publish_mode") == "publish"
 
     if mode == "check":
         return check(cfg)
 
-    if mode == "run" and not fixture:
-        if cfg.get("skip_sunday", True) and now.weekday() == 6:
-            print(f"오늘({today})은 일요일이라 쉽니다.")
-            return 0
-        if today in set(cfg.get("holidays_kr", [])):
-            print(f"오늘({today})은 공휴일이라 쉽니다.")
-            return 0
-
-    if mode == "run" and today_count(history, today) >= cfg.get("max_posts_per_day", 1):
-        print(f"오늘({today}) 이미 {cfg.get('max_posts_per_day', 1)}편을 올려서 쉽니다.")
+    # 올릴 날 하루 전에 미리 만들어요(config.json의 schedule).
+    # GitHub 예약 실행은 몇 시간씩 밀려 자정을 넘기기도 해서, 어제 몫이 빠졌으면 같이 만들어요.
+    # 공휴일과 상관없이 schedule대로 만들어요.
+    todo = pending_slots(cfg, history, now, live=(mode == "run" and not fixture))
+    if not todo:
+        print(f"오늘({today})은 미리 만들 글이 없거나 이미 다 만들었어요.")
         return 0
 
     api_key = "" if fixture else env("GEMINI_API_KEY")
     materials = []
-
-    # 0) 3번 분류: 금·토요일(한국)에 다음 주 어닝 예상 일정 (가장 먼저)
-    wcfg = cfg.get("weekly_earnings", {})
-    if wcfg.get("enabled") and not fixture and (mode == "preview" or now.weekday() in wcfg.get("weekdays_kst", [4, 5])):
-        week_id = "weekly:" + sec_weekly.target_week(now)[0].isoformat()
-        if week_id not in ids:
-            try:
-                wl = wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
-                week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), now)
-                if len(items) >= max(1, wcfg.get("min_companies", 1)):
-                    title, html = sec_weekly.build_post(week, items, cfg)
-                    materials.append({"id": week_id, "type": "weekly", "label": wcfg.get("label", "주간 어닝 일정"),
-                                      "prebuilt_title": title, "prebuilt_html": html, "text": ""})
-                else:
-                    print(f"[주간] 다음 주 예상 기업이 {len(items)}곳뿐이라 이번 주는 건너뛰어요.")
-            except Exception as e:
-                print(f"[주간] 어닝 일정을 만들지 못했어요: {e}")
-
-    # 1) 실적 정리 글
-    if not materials and cfg["earnings"].get("enabled"):
-        if fixture:
-            m = load_json(os.path.join(BASE, "tests", "fixtures", "material_earnings.json"))
+    taken = set(ids)
+    for sl in todo:
+        m = None
+        if sl["kind"] == "weekly":
+            wcfg = cfg.get("weekly_earnings", {})
+            for_dt = dt.datetime.fromisoformat(sl["for_date"]).replace(hour=12, tzinfo=KST)
+            week_id = "weekly:" + sec_weekly.target_week(for_dt)[0].isoformat()
+            if wcfg.get("enabled") and not fixture and week_id not in taken:
+                try:
+                    wl = wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
+                    week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), for_dt)
+                    if len(items) >= max(1, wcfg.get("min_companies", 1)):
+                        title, html = sec_weekly.build_post(week, items, cfg)
+                        m = {"id": week_id, "type": "weekly", "label": sl["label"],
+                             "prebuilt_title": title, "prebuilt_html": html, "text": ""}
+                    else:
+                        print(f"[주간] 다음 주 예상 기업이 없어서 {sl.get('fallback_label')} 글로 대신해요.")
+                except Exception as e:
+                    print(f"[주간] 어닝 일정을 만들지 못했어요: {e}")
+            if m is None and sl.get("fallback_label"):
+                sl = dict(sl, kind="guide", guide_label=sl["fallback_label"])
+        if m is None and sl["kind"] == "guide" and cfg["guides"].get("enabled"):
+            label = sl.get("guide_label") or sl["label"]
+            gcfg = dict(cfg["guides"], only_label=label)
+            found = guides.find_items(gcfg, taken, BASE, limit=1)
+            if found:
+                m = guides.build_material(found[0], history)
+            else:
+                print(f"[해설] '{label}' 분류에 남은 주제가 없어요. topics/guides.json에 주제를 더해 주세요.")
+        if m:
+            m["slot"] = sl["key"]
+            m["for_date"] = sl["for_date"]
+            taken.add(m["id"])
             materials.append(m)
-        else:
-            try:
-                items, sec = sec_earnings.find_items(cfg["earnings"], ids, env("SEC_CONTACT_EMAIL"), now=now, limit=1)
-                for it in items:
-                    materials.append(sec_earnings.build_material(it, sec))
-            except Exception as e:
-                print(f"[실적] 공시를 가져오지 못했어요: {e}")
-
-    # 2) 실적 글이 없고 오늘(한국 날짜) 아직 한 편도 없으면 기초 해설 글
-    #    (GitHub 예약 실행은 몇 시간씩 늦게 돌 때가 있어서 시각으로 거르지 않아요)
-    if (not materials or fixture) and cfg["guides"].get("enabled"):
-        if fixture or mode == "preview" or today_count(history, today) == 0:
-            gcfg = dict(cfg["guides"], order=cfg.get("guide_order", []))
-            for it in guides.find_items(gcfg, ids, BASE, limit=1):
-                materials.append(guides.build_material(it, history))
-            if not any(m["type"] == "guide" for m in materials):
-                print("[해설] 남은 주제가 없어요. topics/guides.json에 주제를 더해 주세요.")
 
     if not materials:
         print("오늘 올릴 글감이 없어요.")
         return 0
 
     token = None
-    for material in materials[:1]:  # 하루 1편
+    for material in materials:
         if material.get("prebuilt_html"):
             post, problems, model = {}, [], "none"
             html = material["prebuilt_html"]
@@ -182,7 +193,7 @@ def run(mode, fixture=False):
             labels.insert(0, material["label"])
         if problems:
             labels.append("검토필요")
-        print(f"[글] {title} / 모델 {model} / 문제 {problems or '없음'}")
+        print(f"[글] {material.get('for_date')}에 올릴 글: {title} / 모델 {model} / 문제 {problems or '없음'}")
 
         if mode == "preview":
             out = os.path.join(BASE, "out")
@@ -195,7 +206,8 @@ def run(mode, fixture=False):
 
         record = {"id": material["id"], "type": material["type"], "title": title,
                   "kst_date": today, "model": model, "problems": problems,
-                  "label": material.get("label")}
+                  "label": material.get("label"), "slot": material.get("slot"),
+                  "for_date": material.get("for_date")}
         if material.get("style"):
             record["style"] = material["style"]
         if problems and publish:

@@ -37,7 +37,9 @@
       "style": "case",
       "status": "draft",
       "blogger_id": "3241586553329863669",
-      "url": "https://stock-market-lighthouse.blogspot.com/"
+      "url": "https://stock-market-lighthouse.blogspot.com/",
+      "slot": "2026-12-30:주식시장 기본 상식",
+      "for_date": "2026-12-30"
     },
     {
       "id": "guide:g-ticker",
@@ -50,7 +52,9 @@
       "style": "myth",
       "status": "draft",
       "blogger_id": "6781668726985253910",
-      "url": "https://stock-market-lighthouse.blogspot.com/"
+      "url": "https://stock-market-lighthouse.blogspot.com/",
+      "slot": "2027-01-04:주식시장 기본 상식",
+      "for_date": "2027-01-04"
     }
   ]
 }
