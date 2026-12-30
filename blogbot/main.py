@@ -4,6 +4,7 @@
   python -m blogbot.main run      # 글 찾기 → AI 글쓰기 → 검사 → Blogger에 올리기
   python -m blogbot.main check    # 연결 확인만(글은 올리지 않음)
   python -m blogbot.main preview  # 올리지 않고 out/ 폴더에 HTML로 저장
+  python -m blogbot.main addfig   # 만들어 둔 차트 글에 예시 그림 넣기
   python -m blogbot.main preview --fixture   # 인터넷 없이 예시 자료로 시험
 """
 import datetime as dt
@@ -294,7 +295,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview"):
+    if mode not in ("run", "check", "preview", "addfig"):
         print(__doc__)
         sys.exit(2)
     try:
