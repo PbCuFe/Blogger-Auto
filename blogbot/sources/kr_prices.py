@@ -9,8 +9,8 @@ from .. import http
 
 # 서비스 주소가 바뀔 때가 있어서 새 주소(V3)부터 차례로 시도해요.
 APIS = [
+    "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3",  # 2026-12 확인한 주소
     "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo",
-    "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V3/getStockPriceInfo_V3",
     "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService/getStockPriceInfo",
     "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo",
     "http://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo",
@@ -36,7 +36,6 @@ def daily(key, code, begin, end, rows=400):
     for api in APIS:
         try:
             data = http.get_json(api + "?" + urllib.parse.urlencode(q), timeout=60)
-            print(f"[시세] 쓰는 주소: {api.split('1160100/')[1]}")
             break
         except http.HttpError as e:
             last = e
