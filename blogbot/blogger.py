@@ -31,3 +31,15 @@ def insert_post(token, blog_id, title, html, labels, is_draft):
     if labels:
         body["labels"] = labels
     return http.post_json(url, headers=_auth(token), data=body)
+
+
+def get_post(token, blog_id, post_id):
+    return http.get_json(f"{API}/blogs/{blog_id}/posts/{post_id}?view=ADMIN", headers=_auth(token))
+
+
+def patch_content(token, blog_id, post_id, html):
+    """글 내용만 바꿔요(임시저장·예약 상태는 그대로)."""
+    _, raw = http.request("PATCH", f"{API}/blogs/{blog_id}/posts/{post_id}", headers=_auth(token),
+                          data={"content": html})
+    import json
+    return json.loads(raw.decode("utf-8")) if raw else {}

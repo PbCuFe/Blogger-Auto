@@ -11,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = 글 올리기 / check = 연결 확인만"
+        description: "run = 글 올리기 / check = 연결 확인만 / addfig = 만들어 둔 차트 글에 그림 넣기"
         required: true
         default: check
         type: choice
-        options: [check, run]
+        options: [check, run, addfig]
 
 permissions:
   contents: write

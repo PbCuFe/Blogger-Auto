@@ -26,6 +26,8 @@ def to_html(post, material, cfg, warnings=None):
                      + "<br>".join(esc(w) for w in warnings) + "</div>")
     parts.append(f"<p><b>{esc(post.get('summary'))}</b></p>")
     parts.append(_figures(post.get("key_figures")))
+    if material.get("figure_html"):
+        parts.append(material["figure_html"])  # 프로그램이 직접 그린 예시 그림(AI 글 아님)
     for s in post.get("sections", []) or []:
         parts.append(f"<h2>{esc(s.get('heading'))}</h2>")
         for p in s.get("paragraphs", []) or []:

@@ -2,7 +2,10 @@
 import json
 import os
 
+from .. import charts
+
 DEFAULT_LABEL = "주식시장 기본 상식"
+CHART_LABEL = "쉽게 이해하는 차트"
 
 SYSTEM = """당신은 미국 주식을 처음 시작하는 한국 사람에게 개념을 쉽게 설명하는 금융 해설가입니다.
 반드시 지킬 것:
@@ -93,6 +96,7 @@ def build_material(item, history=None):
         "id": item["id"],
         "type": "guide",
         "label": label,
+        "figure_html": charts.figure_for(t["id"]) if label == CHART_LABEL else "",
         "topic_title": t["title"],
         "facts": t["facts"],
         "text": t["title"] + "\n" + "\n".join(t["facts"]),
@@ -102,6 +106,10 @@ def build_material(item, history=None):
 def prompt(material):
     facts = "\n".join(f"- {x}" for x in material["facts"])
     style = ""
+    if material.get("figure_html"):
+        style += ("이 글의 요약 바로 아래에 개념을 보여 주는 예시 차트 그림이 들어가요. "
+                  "본문에서 '위 그림처럼', '그림에서 보듯이'처럼 그림을 가리키며 어디를 보면 되는지 한두 번 짚어 주세요. "
+                  "그림은 실제 종목이 아니라 가상의 예시예요.\n\n")
     if material.get("style_guide"):
-        style = f"이번 글의 틀: {material['style_name']}\n{material['style_guide']}\n\n"
+        style += f"이번 글의 틀: {material['style_name']}\n{material['style_guide']}\n\n"
     return SYSTEM, (f"주제: {material['topic_title']}\n\n{style}사실 목록:\n{facts}\n\n" + FORMAT)

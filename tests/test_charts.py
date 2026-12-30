@@ -1,0 +1,35 @@
+import json
+import os
+import unittest
+import xml.dom.minidom
+
+from blogbot import charts, main, render
+from blogbot.sources import guides
+
+
+class ChartTest(unittest.TestCase):
+    def test_every_chart_topic_has_valid_figure(self):
+        with open(os.path.join(main.BASE, "topics", "guides.json"), encoding="utf-8") as f:
+            topics = json.load(f)["topics"]
+        for t in topics:
+            if t.get("label") != guides.CHART_LABEL:
+                continue
+            html = charts.figure_for(t["id"])
+            self.assertIn("<svg", html, t["id"])
+            svg = html[html.index("<svg"):html.index("</svg>") + 6]
+            xml.dom.minidom.parseString(svg)   # 깨진 그림이 없는지
+
+    def test_figure_goes_into_chart_post_only(self):
+        chart = {"id": "guide:g-c-cup-handle", "type": "guide",
+                 "topic": {"id": "g-c-cup-handle", "title": "컵", "facts": ["사실"], "label": guides.CHART_LABEL}}
+        basic = {"id": "guide:g-x", "type": "guide", "topic": {"id": "g-x", "title": "기본", "facts": ["사실"]}}
+        m1, m2 = guides.build_material(chart), guides.build_material(basic)
+        post = {"title": "t", "summary": "s", "sections": [{"heading": "h", "paragraphs": ["p"]}]}
+        h1 = render.to_html(post, m1, {})
+        self.assertLess(h1.index("<svg"), h1.index("<h2>"))
+        self.assertNotIn("<svg", render.to_html(post, m2, {}))
+        self.assertIn("위 그림처럼", guides.prompt(m1)[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

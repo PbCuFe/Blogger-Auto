@@ -130,6 +130,8 @@ def run(mode, fixture=False):
 
     if mode == "check":
         return check(cfg)
+    if mode == "addfig":
+        return add_figures(cfg, history, hist_path)
 
     # 올릴 날 하루 전에 미리 만들어요(config.json의 schedule).
     # GitHub 예약 실행은 몇 시간씩 밀려 자정을 넘기기도 해서, 어제 몫이 빠졌으면 같이 만들어요.
@@ -227,6 +229,38 @@ def run(mode, fixture=False):
             print(f"올림: {'임시저장' if is_draft else '공개'} {res.get('url', '')}")
         history["posts"].append(record)
         save_json(hist_path, history)
+    return 0
+
+
+def add_figures(cfg, history, hist_path):
+    """이미 만든 차트 글(임시저장·예약)에 예시 그림을 넣어요. 사용자가 고친 내용은 그대로 두고 그림만 끼워 넣어요."""
+    from . import charts
+    token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+    blog_id = env("BLOGGER_BLOG_ID")
+    n = 0
+    for p in history["posts"]:
+        if p.get("label") != guides.CHART_LABEL or p.get("figure") or not p.get("blogger_id"):
+            continue
+        fig = charts.figure_for(p["id"].split(":", 1)[1])
+        if not fig:
+            continue
+        post = blogger.get_post(token, blog_id, p["blogger_id"])
+        if post.get("status") == "LIVE":
+            print(f"[그림] 이미 공개된 글이라 건드리지 않아요: {post.get('title')}")
+            continue
+        html = post.get("content", "")
+        if "<svg" in html:
+            p["figure"] = True
+            continue
+        i = html.find("<h2")
+        html = html[:i] + fig + "\n" + html[i:] if i >= 0 else fig + "\n" + html
+        res = blogger.patch_content(token, blog_id, p["blogger_id"], html)
+        kept = "<svg" in (res.get("content") or "")
+        print(f"[그림] {post.get('title')} ({post.get('status')}) 그림 넣음 / Blogger가 그림을 그대로 받았나: {'예' if kept else '아니요'}")
+        p["figure"] = kept
+        n += 1
+    save_json(hist_path, history)
+    print(f"[그림] {n}개 글에 그림을 넣었어요.")
     return 0
 
 
