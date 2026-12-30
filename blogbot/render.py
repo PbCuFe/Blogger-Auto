@@ -69,4 +69,5 @@ def to_html(post, material, cfg, warnings=None):
                     "글 속 숫자를 프로그램이 사실 목록과 대조한 글입니다.")
     foot.append("정보 제공용이며 투자 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.")
     parts.append("<hr><p style='font-size:13px;color:#57606a'>" + "<br>".join(foot) + "</p>")
-    return "\n".join(p for p in parts if p)
+    from .charts import as_img
+    return as_img("\n".join(p for p in parts if p))

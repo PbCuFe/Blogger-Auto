@@ -4,9 +4,25 @@
 외부 프로그램이나 인터넷 없이 파이썬만으로 그리니 무료이고 실행 시간도 거의 안 들어요.
 빨간 봉은 오른 날, 파란 봉은 내린 날이에요(한국 증권 앱과 같은 색).
 """
+import base64
 import random
+import re
 
 from .textutil import esc
+
+_SVG_RE = re.compile(r"<svg\b.*?</svg>", re.S)
+
+
+def as_img(html):
+    """글 속 SVG 그림을 <img>(data 주소)로 바꿔요. Blogger 편집기에서 글을 고쳐 저장해도 그림이 깨지지 않아요."""
+    def one(m):
+        svg = m.group(0)
+        label = re.search(r"aria-label='([^']*)'", svg)
+        alt = label.group(1) if label else "예시 차트"
+        b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+        return (f"<img src=\"data:image/svg+xml;base64,{b64}\" alt=\"{alt}\" "
+                f"style=\"width:100%;max-width:{W}px;height:auto;display:block;margin:0 auto\">")
+    return _SVG_RE.sub(one, html)
 
 W, H = 640, 380
 PX0, PX1 = 46, 624          # 그림 가로 범위

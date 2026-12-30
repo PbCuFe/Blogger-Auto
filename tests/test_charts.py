@@ -26,8 +26,13 @@ class ChartTest(unittest.TestCase):
         m1, m2 = guides.build_material(chart), guides.build_material(basic)
         post = {"title": "t", "summary": "s", "sections": [{"heading": "h", "paragraphs": ["p"]}]}
         h1 = render.to_html(post, m1, {})
-        self.assertLess(h1.index("<svg"), h1.index("<h2>"))
-        self.assertNotIn("<svg", render.to_html(post, m2, {}))
+        # 편집기에서 깨지지 않게 <img>(data 주소)로 들어가요
+        self.assertNotIn("<svg", h1)
+        self.assertLess(h1.index("data:image/svg+xml;base64,"), h1.index("<h2>"))
+        import base64, re
+        b64 = re.search(r"base64,([A-Za-z0-9+/=]+)", h1).group(1)
+        xml.dom.minidom.parseString(base64.b64decode(b64).decode("utf-8"))
+        self.assertNotIn("data:image", render.to_html(post, m2, {}))
         self.assertIn("위 그림처럼", guides.prompt(m1)[1])
 
 

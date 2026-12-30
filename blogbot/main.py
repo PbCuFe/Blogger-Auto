@@ -152,6 +152,8 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "fixfig":
+        return fix_figures(cfg, history, hist_path)
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
         import re
@@ -329,7 +331,7 @@ def add_figures(cfg, history, hist_path):
     for p in history["posts"]:
         if p.get("label") != guides.CHART_LABEL or p.get("figure") or not p.get("blogger_id"):
             continue
-        fig = charts.figure_for(p["id"].split(":", 1)[1])
+        fig = charts.as_img(charts.figure_for(p["id"].split(":", 1)[1]))
         if not fig:
             continue
         post = blogger.get_post(token, blog_id, p["blogger_id"])
@@ -337,7 +339,7 @@ def add_figures(cfg, history, hist_path):
             print(f"[그림] 이미 공개된 글이라 건드리지 않아요: {post.get('title')}")
             continue
         html = post.get("content", "")
-        if "<svg" in html:
+        if "<svg" in html or "data:image/svg+xml" in html:
             p["figure"] = True
             continue
         i = html.find("<h2")
@@ -361,7 +363,8 @@ def add_cases(cfg, history, hist_path):
     for p in history["posts"]:
         if p.get("label") != guides.CHART_LABEL or p.get("real_cases") or not p.get("blogger_id"):
             continue
-        sec = real_cases_html(cfg, p["id"].split(":", 1)[1])
+        from . import charts
+        sec = charts.as_img(real_cases_html(cfg, p["id"].split(":", 1)[1]))
         if not sec:
             continue
         post = blogger.get_post(token, blog_id, p["blogger_id"])
@@ -386,6 +389,50 @@ def add_cases(cfg, history, hist_path):
         n += 1
     save_json(hist_path, history)
     print(f"[사례] {n}개 글에 실제 사례를 넣었어요.")
+    return 0
+
+
+def fix_figures(cfg, history, hist_path):
+    """이미 넣은 SVG 그림(편집기에서 깨질 수 있음)을 <img> 그림으로 바꿔요. 사용자가 고친 글은 그대로 둬요."""
+    import re
+    from . import charts
+    token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+    blog_id = env("BLOGGER_BLOG_ID")
+    for p in history["posts"]:
+        if p.get("label") != guides.CHART_LABEL or not p.get("blogger_id"):
+            continue
+        post = blogger.get_post(token, blog_id, p["blogger_id"])
+        if post.get("status") == "LIVE":
+            print(f"[고침] 이미 공개된 글이라 건드리지 않아요: {post.get('title')}")
+            continue
+        html = post.get("content", "")
+        if "<svg" not in html.lower():
+            continue
+        tid = p["id"].split(":", 1)[1]
+        before = len(html)
+        # 1) 가상 예시 그림: 첫 SVG가 있는 <figure> 덩어리를 새 그림으로
+        first = html.lower().find("<svg")
+        cap_end = html.find("실제 종목의 차트가 아니에요", first)
+        real_at = html.find("실제 과거 사례로 보기")
+        if cap_end >= 0 and (real_at < 0 or cap_end < real_at):
+            start = html.rfind("<figure", 0, first)
+            start = start if start >= 0 and first - start < 400 else first
+            end = html.find("</figure>", cap_end)
+            end = end + len("</figure>") if end >= 0 else cap_end + len("실제 종목의 차트가 아니에요")
+            html = html[:start] + charts.as_img(charts.figure_for(tid)) + html[end:]
+        # 2) 실제 사례 부분: 새로 만든 <img> 판으로 바꿔요
+        k = html.find("<h2>실제 과거 사례로 보기")
+        if k >= 0:
+            stop = [x for x in (html.find("<h2>자주 묻는 질문", k), html.find("<hr", k)) if x >= 0]
+            e = min(stop) if stop else len(html)
+            sec = charts.as_img(real_cases_html(cfg, tid))
+            if sec:
+                html = html[:k] + sec + "\n" + html[e:]
+        res = blogger.patch_content(token, blog_id, p["blogger_id"], html)
+        got = res.get("content") or ""
+        print(f"[고침] {post.get('title')}: 길이 {before}→{len(got)}, 남은 svg {got.lower().count('<svg')}, img 그림 {got.count('data:image/svg+xml')}")
+        p["figure"] = "data:image/svg+xml" in got
+    save_json(hist_path, history)
     return 0
 
 
@@ -434,7 +481,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig"):
         print(__doc__)
         sys.exit(2)
     try:

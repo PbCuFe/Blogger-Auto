@@ -15,7 +15,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect]
+        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect, fixfig]
 
 permissions:
   contents: write
