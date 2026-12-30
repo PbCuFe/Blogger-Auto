@@ -32,6 +32,14 @@ def _clean(rows, i0, i1):
 
 
 # ---------------------------------------------------------------- 신호 찾기
+def get_rows(key, code, begin, end):
+    """저장본이 있으면 저장본을, 없으면 바로 받아요."""
+    rows = kr_prices.cached(code, begin, end)
+    if len(rows) >= 300:
+        return rows
+    return kr_prices.daily(key, code, begin, end)
+
+
 def find_events(rows, kind):
     cl = [r["c"] for r in rows]
     vol = [r["v"] or 0 for r in rows]
@@ -117,7 +125,7 @@ def cases_for(cfg, key, kind, today=None, seed=0, need=("good", "bad"), log=prin
     found = {}
     for code in universe[: cfg.get("max_stocks", 12)]:
         try:
-            rows = kr_prices.daily(key, code, "20200102", end)
+            rows = get_rows(key, code, "20200102", end)
         except Exception as e:
             log(f"[실제 사례] {code} 시세를 못 받았어요: {str(e)[:120]}")
             continue
@@ -146,8 +154,8 @@ def picked_figures(key, picked):
     out = []
     for p in picked:
         d = dt.datetime.strptime(p["date"], "%Y%m%d").date()
-        rows = kr_prices.daily(key, p["code"], (d - dt.timedelta(days=420)).strftime("%Y%m%d"),
-                               (d + dt.timedelta(days=100)).strftime("%Y%m%d"))
+        rows = get_rows(key, p["code"], (d - dt.timedelta(days=420)).strftime("%Y%m%d"),
+                        (d + dt.timedelta(days=100)).strftime("%Y%m%d"))
         idx = [k for k, r in enumerate(rows) if r["date"] >= p["date"]]
         if not idx:
             continue
@@ -220,7 +228,10 @@ def scan_cups(cfg, key, today=None, log=print, codes=None):
 
     def one(code):
         try:
-            rows = kr_prices.daily(key, code, "20200102", end)
+            rows = kr_prices.cached(code, "20200102", end)
+            if len(rows) < 300:
+                log(f"[후보] {code} 저장된 시세가 아직 없어요", flush=True)
+                return []
         except Exception as e:
             log(f"[후보] {code} 실패: {str(e)[:100]}", flush=True)
             return []

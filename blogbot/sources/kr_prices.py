@@ -70,3 +70,67 @@ def daily(key, code, begin, end, rows=500):
     out = [r for r in out if r["c"] and r["o"] and r["h"] and r["l"]]
     out.sort(key=lambda x: x["date"])
     return out
+
+
+# ---------------------------------------------------------------- 저장해 두고 쓰기
+# 공공데이터포털이 느릴 때가 많아서, 받은 시세를 state/kr_prices/종목코드.json에 저장해 두고 씁니다.
+# (공공누리 제1유형: 출처를 적으면 다시 써도 되는 자료예요.)
+import datetime as _dt
+import json as _json
+import os as _os
+import time as _time
+
+CACHE_DIR = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))), "state", "kr_prices")
+FIRST = "20200102"
+
+
+def _path(code):
+    return _os.path.join(CACHE_DIR, f"{code}.json")
+
+
+def load_cache(code):
+    try:
+        with open(_path(code), encoding="utf-8") as f:
+            d = _json.load(f)
+    except FileNotFoundError:
+        return {"code": code, "name": "", "rows": [], "synced_to": ""}
+    return d
+
+
+def save_cache(d):
+    _os.makedirs(CACHE_DIR, exist_ok=True)
+    with open(_path(d["code"]), "w", encoding="utf-8") as f:
+        _json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def sync(key, code, until, deadline=None, log=print):
+    """저장본을 until(YYYYMMDD)까지 채워요. 한 번에 반년씩 받아요. 다 채우면 True."""
+    d = load_cache(code)
+    start = d["synced_to"] or FIRST
+    cur = _dt.datetime.strptime(start, "%Y%m%d").date()
+    if d["synced_to"]:
+        cur += _dt.timedelta(days=1)
+    end = _dt.datetime.strptime(until, "%Y%m%d").date()
+    have = {r[0] for r in d["rows"]}
+    while cur <= end:
+        if deadline and _time.time() > deadline:
+            save_cache(d)
+            return False
+        stop = min(end, cur + _dt.timedelta(days=182))
+        rows = daily(key, code, cur.strftime("%Y%m%d"), stop.strftime("%Y%m%d"), rows=200)
+        for r in rows:
+            if r["date"] not in have:
+                d["rows"].append([r["date"], r["o"], r["h"], r["l"], r["c"], r["v"]])
+                have.add(r["date"])
+            d["name"] = r["name"] or d["name"]
+        d["rows"].sort()
+        d["synced_to"] = stop.strftime("%Y%m%d")
+        cur = stop + _dt.timedelta(days=1)
+    save_cache(d)
+    return True
+
+
+def cached(code, begin, end):
+    d = load_cache(code)
+    return [{"date": r[0], "name": d["name"], "o": r[1], "h": r[2], "l": r[3], "c": r[4], "v": r[5]}
+            for r in d["rows"] if begin <= r[0] <= end]

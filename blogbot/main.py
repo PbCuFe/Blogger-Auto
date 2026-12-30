@@ -152,6 +152,27 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "krsync":
+        # 한국 시세 저장본 채우기: 한 번에 12분까지만 받고, 다음 실행이 이어서 받아요
+        import time
+        from .sources import kr_prices
+        key = env("DATA_GO_KR_KEY")
+        until = (now.date() - dt.timedelta(days=1)).strftime("%Y%m%d")
+        deadline = time.time() + 12 * 60
+        done = 0
+        for code in (cfg.get("real_cases") or {}).get("universe", []):
+            try:
+                ok = kr_prices.sync(key, code, until, deadline=deadline)
+            except Exception as e:
+                print(f"[저장] {code} 받다가 멈춤(다음에 이어서): {str(e)[:120]}", flush=True)
+                continue
+            d = kr_prices.load_cache(code)
+            print(f"[저장] {code} {d['name']} {len(d['rows'])}일치 (~{d['synced_to']})", flush=True)
+            if not ok:
+                break
+            done += 1
+        print(f"[저장] 다 채운 종목 {done}개")
+        return 0
     if mode == "cupscan":
         from . import real_cases
         uni = (cfg.get("real_cases") or {}).get("universe", [])
@@ -352,7 +373,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync"):
         print(__doc__)
         sys.exit(2)
     try:
