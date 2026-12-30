@@ -20,6 +20,9 @@ def _num(v):
 
 def daily(key, code, begin, end, rows=400):
     """code: 6자리 종목코드, begin/end: 'YYYYMMDD'. 날짜 오름차순 [{date,o,h,l,c,v,name}]."""
+    key = key.strip()
+    if "%" in key:  # 'Encoding' 키를 넣었으면 한 번 풀어서 써요
+        key = urllib.parse.unquote(key)
     q = {"serviceKey": key, "resultType": "json", "numOfRows": rows, "pageNo": 1,
          "likeSrtnCd": code, "beginBasDt": begin, "endBasDt": end}
     data = http.get_json(API + "?" + urllib.parse.urlencode(q), timeout=60)

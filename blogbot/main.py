@@ -283,17 +283,17 @@ def check(cfg):
         print(f"[확인] 제미나이 연결 실패: {e}")
     kr_key = env("DATA_GO_KR_KEY", required=False)
     if kr_key:
+        # 한국 시세는 차트 실제 사례용(아직 필수 아님)이라, 실패해도 전체 확인을 실패로 치지 않아요.
         try:
             from .sources import kr_prices
             rows = kr_prices.daily(kr_key, "005930", "20240102", "20240110")
             if rows:
                 print(f"[확인] 공공데이터포털 주식시세 연결 성공: 시험 종목 {len(rows)}일치 받음")
             else:
-                ok = False
                 print("[확인] 공공데이터포털 주식시세: 연결은 됐지만 자료가 비어 있어요(키가 아직 준비 중일 수 있어요).")
         except Exception as e:
-            ok = False
-            print(f"[확인] 공공데이터포털 주식시세 연결 실패: {str(e)[:200]}")
+            body = getattr(e, "body", "") or str(e)
+            print(f"[확인] 공공데이터포털 주식시세 연결 실패({getattr(e, 'status', '')}): {body[:400]}")
     else:
         print("[확인] 공공데이터포털 키(DATA_GO_KR_KEY)가 아직 없어요.")
     if cfg["earnings"].get("enabled"):
