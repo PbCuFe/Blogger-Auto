@@ -154,7 +154,10 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "cupscan":
         from . import real_cases
-        cands = real_cases.scan_cups(cfg.get("real_cases") or {}, env("DATA_GO_KR_KEY"))
+        uni = (cfg.get("real_cases") or {}).get("universe", [])
+        part = os.environ.get("SCAN_PART", "")
+        codes = uni[: len(uni) // 2] if part == "1" else uni[len(uni) // 2:] if part == "2" else uni
+        cands = real_cases.scan_cups(cfg.get("real_cases") or {}, env("DATA_GO_KR_KEY"), codes=codes)
         print(f"[후보] 컵앤핸들 후보 {len(cands)}개")
         for c in cands:
             print(f"=====CUP {c['code']} {c['name']} {c['date']} {c['after40']}=====")

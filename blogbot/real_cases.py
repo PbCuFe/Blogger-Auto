@@ -213,21 +213,30 @@ def cup_figure(rows, cand, title=None):
     return c
 
 
-def scan_cups(cfg, key, today=None, log=print):
+def scan_cups(cfg, key, today=None, log=print, codes=None):
+    from concurrent.futures import ThreadPoolExecutor
     today = today or dt.date.today()
     end = (today - dt.timedelta(days=183 + 70)).strftime("%Y%m%d")
-    out = []
-    for code in cfg.get("universe", []):
+
+    def one(code):
         try:
             rows = kr_prices.daily(key, code, "20200102", end)
         except Exception as e:
-            log(f"[후보] {code} 실패: {str(e)[:100]}")
-            continue
+            log(f"[후보] {code} 실패: {str(e)[:100]}", flush=True)
+            return []
+        res = []
         for cand in cup_candidates(rows):
             h = cand[3]
             r = outcome(rows, h)
             d = rows[h]["date"]
-            out.append({"code": code, "name": rows[h]["name"], "date": d, "after40": round(r * 100, 1),
+            res.append({"code": code, "name": rows[h]["name"], "date": d, "after40": round(r * 100, 1),
                         "svg": cup_figure(rows, cand, f"{rows[h]['name']} {d[:4]}.{d[4:6]} 컵앤핸들 후보").svg(
                             f"{rows[h]['name']} 후보 {d}, 40거래일 뒤 {r * 100:+.0f}%")})
+        log(f"[후보] {code} {len(rows)}일치, 후보 {len(res)}개", flush=True)
+        return res
+
+    out = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for res in ex.map(one, codes or cfg.get("universe", [])):
+            out.extend(res)
     return out
