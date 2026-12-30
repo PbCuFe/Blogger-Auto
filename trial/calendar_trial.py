@@ -18,10 +18,12 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def dedupe(filings):
-    """한 분기에 2.02 공시가 여러 개면 첫 것만 남겨요(20일 안의 것은 같은 분기)."""
+    """한 분기에 2.02 공시가 여러 개면(45일 안) 나중 것을 남겨요.
+    실적 발표 전에 '잠정 수치'나 '부문 재분류'를 2.02로 먼저 내는 회사가 있어서예요."""
     out = []
     for f in sorted(filings, key=lambda x: x["date"]):
-        if out and (f["date"] - out[-1]["date"]).days < 20:
+        if out and (f["date"] - out[-1]["date"]).days < 45:
+            out[-1] = f
             continue
         out.append(f)
     return out
