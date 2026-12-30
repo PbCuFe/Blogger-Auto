@@ -43,6 +43,10 @@ jobs:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          OPENDART_API_KEY: ${{ secrets.OPENDART_API_KEY }}
+          DART_KEY: ${{ secrets.DART_KEY }}
+          OPEN_DART_KEY: ${{ secrets.OPEN_DART_KEY }}
           PYTHONUNBUFFERED: "1"
         run: python -m blogbot.main ${{ github.event.inputs.mode || 'run' }}
       - name: 올린 기록 저장

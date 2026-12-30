@@ -467,6 +467,19 @@ def check(cfg):
             print(f"[확인] 공공데이터포털 주식시세 연결 실패({getattr(e, 'status', '')}): {body[:400]}")
     else:
         print("[확인] 공공데이터포털 키(DATA_GO_KR_KEY)가 아직 없어요.")
+    from .sources import dart
+    name, _k = dart.key()
+    if name:
+        try:
+            r = dart.call("company.json", corp_code="00126380")  # 시험: 삼성전자 기업 개황
+            if r.get("status") == "000":
+                print(f"[확인] DART 연결 성공(키 이름 {name}): 시험 회사 {r.get('corp_name')}")
+            else:
+                print(f"[확인] DART 응답 오류(키 이름 {name}): {r.get('status')} {r.get('message')}")
+        except Exception as e:
+            print(f"[확인] DART 연결 실패(키 이름 {name}): {str(getattr(e, 'body', '') or e)[:200]}")
+    else:
+        print("[확인] DART 키가 보이지 않아요. Secrets 이름: " + ", ".join(dart.KEY_NAMES) + " 중 하나로 넣어 주세요.")
     if cfg["earnings"].get("enabled"):
         try:
             sec = sec_earnings.Sec(env("SEC_CONTACT_EMAIL"))
