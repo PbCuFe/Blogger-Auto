@@ -55,6 +55,23 @@
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "slot": "2027-01-04:주식시장 기본 상식",
       "for_date": "2027-01-04"
+    },
+    {
+      "id": "guide:g-c-cup-handle",
+      "type": "guide",
+      "title": "미국 주식 컵앤핸들 차트 패턴 개념과 확인 방법",
+      "kst_date": "2026-12-30",
+      "model": "gemini-flash-lite-latest",
+      "problems": [
+        "투자 권유로 보일 수 있는 표현: 무조건 오"
+      ],
+      "label": "쉽게 이해하는 차트",
+      "slot": "2026-12-31:쉽게 이해하는 차트",
+      "for_date": "2026-12-31",
+      "style": "explain",
+      "status": "draft",
+      "blogger_id": "4028523763205013289",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
