@@ -74,6 +74,21 @@
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "figure": true,
       "real_cases": true
+    },
+    {
+      "id": "guide:g-c-handle-traits",
+      "type": "guide",
+      "title": "미국 주식 컵앤핸들 패턴: 좋은 손잡이와 나쁜 손잡이 구분법",
+      "kst_date": "2026-12-31",
+      "model": "gemini-flash-lite-latest",
+      "problems": [],
+      "label": "쉽게 이해하는 차트",
+      "slot": "2027-01-01:쉽게 이해하는 차트",
+      "for_date": "2027-01-01",
+      "style": "case",
+      "status": "draft",
+      "blogger_id": "8676793355545662327",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
