@@ -1,0 +1,630 @@
+{
+ "made_at": "2026-12-30T23:55:39.924833+00:00",
+ "window": [
+  "2027-01-04",
+  "2027-02-26"
+ ],
+ "items": [
+  {
+   "ticker": "NVDA",
+   "company": "NVIDIA CORP",
+   "pred_us": "2027-02-24",
+   "session": "post",
+   "last_us": "2026-02-25",
+   "last_et": "2026-02-25T16:31:25-05:00",
+   "last_acc": "0001045810-26-000019",
+   "cik": 1045810
+  },
+  {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "pred_us": "2027-01-28",
+   "session": "post",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T16:30:33-05:00",
+   "last_acc": "0000320193-26-000005",
+   "cik": 320193
+  },
+  {
+   "ticker": "MSFT",
+   "company": "MICROSOFT CORP",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:04:38-05:00",
+   "last_acc": "0001193125-26-027198",
+   "cik": 789019
+  },
+  {
+   "ticker": "GOOGL",
+   "company": "Alphabet Inc.",
+   "pred_us": "2027-02-03",
+   "session": "post",
+   "last_us": "2026-02-04",
+   "last_et": "2026-02-04T16:01:37-05:00",
+   "last_acc": "0001652044-26-000012",
+   "cik": 1652044
+  },
+  {
+   "ticker": "AMZN",
+   "company": "AMAZON COM INC",
+   "pred_us": "2027-02-04",
+   "session": "post",
+   "last_us": "2026-02-05",
+   "last_et": "2026-02-05T16:25:12-05:00",
+   "last_acc": "0001018724-26-000002",
+   "cik": 1018724
+  },
+  {
+   "ticker": "META",
+   "company": "Meta Platforms, Inc.",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:04:20-05:00",
+   "last_acc": "0001628280-26-003832",
+   "cik": 1326801
+  },
+  {
+   "ticker": "TSLA",
+   "company": "Tesla, Inc.",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:11:04-05:00",
+   "last_acc": "0001628280-26-003837",
+   "cik": 1318605
+  },
+  {
+   "ticker": "JPM",
+   "company": "JPMORGAN CHASE & CO",
+   "pred_us": "2027-01-12",
+   "session": "pre",
+   "last_us": "2026-01-13",
+   "last_et": "2026-01-13T06:41:09-05:00",
+   "last_acc": "0001628280-26-001902",
+   "cik": 19617
+  },
+  {
+   "ticker": "LLY",
+   "company": "ELI LILLY & Co",
+   "pred_us": "2027-02-03",
+   "session": "pre",
+   "last_us": "2026-02-04",
+   "last_et": "2026-02-04T07:05:22-05:00",
+   "last_acc": "0000059478-26-000008",
+   "cik": 59478
+  },
+  {
+   "ticker": "V",
+   "company": "VISA INC.",
+   "pred_us": "2027-01-28",
+   "session": "post",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T16:05:49-05:00",
+   "last_acc": "0001403161-26-000044",
+   "cik": 1403161
+  },
+  {
+   "ticker": "WMT",
+   "company": "Walmart Inc.",
+   "pred_us": "2027-02-18",
+   "session": "pre",
+   "last_us": "2026-02-19",
+   "last_et": "2026-02-19T06:59:55-05:00",
+   "last_acc": "0000104169-26-000032",
+   "cik": 104169
+  },
+  {
+   "ticker": "MA",
+   "company": "Mastercard Inc",
+   "pred_us": "2027-01-28",
+   "session": "pre",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T08:03:21-05:00",
+   "last_acc": "0001141391-26-000003",
+   "cik": 1141391
+  },
+  {
+   "ticker": "NFLX",
+   "company": "NETFLIX INC",
+   "pred_us": "2027-01-19",
+   "session": "post",
+   "last_us": "2026-01-20",
+   "last_et": "2026-01-20T16:07:54-05:00",
+   "last_acc": "0001065280-26-000033",
+   "cik": 1065280
+  },
+  {
+   "ticker": "JNJ",
+   "company": "JOHNSON & JOHNSON",
+   "pred_us": "2027-01-20",
+   "session": "pre",
+   "last_us": "2026-01-21",
+   "last_et": "2026-01-21T07:46:18-05:00",
+   "last_acc": "0000200406-26-000002",
+   "cik": 200406
+  },
+  {
+   "ticker": "HD",
+   "company": "HOME DEPOT, INC.",
+   "pred_us": "2027-02-23",
+   "session": "pre",
+   "last_us": "2026-02-24",
+   "last_et": "2026-02-24T06:07:18-05:00",
+   "last_acc": "0000354950-26-000026",
+   "cik": 354950
+  },
+  {
+   "ticker": "PG",
+   "company": "PROCTER & GAMBLE Co",
+   "pred_us": "2027-01-21",
+   "session": "pre",
+   "last_us": "2026-01-22",
+   "last_et": "2026-01-22T07:02:05-05:00",
+   "last_acc": "0000080424-26-000006",
+   "cik": 80424
+  },
+  {
+   "ticker": "ABBV",
+   "company": "AbbVie Inc.",
+   "pred_us": "2027-01-06",
+   "session": "post",
+   "last_us": "2026-01-07",
+   "last_et": "2026-01-07T16:08:59-05:00",
+   "last_acc": "0001551152-26-000002",
+   "cik": 1551152
+  },
+  {
+   "ticker": "ABBV",
+   "company": "AbbVie Inc.",
+   "pred_us": "2027-02-03",
+   "session": "pre",
+   "last_us": "2026-02-04",
+   "last_et": "2026-02-04T07:54:33-05:00",
+   "last_acc": "0001551152-26-000004",
+   "cik": 1551152
+  },
+  {
+   "ticker": "BAC",
+   "company": "BANK OF AMERICA CORP /DE/",
+   "pred_us": "2027-01-13",
+   "session": "pre",
+   "last_us": "2026-01-14",
+   "last_et": "2026-01-14T06:45:47-05:00",
+   "last_acc": "0000070858-26-000020",
+   "cik": 70858
+  },
+  {
+   "ticker": "UNH",
+   "company": "UNITEDHEALTH GROUP INC",
+   "pred_us": "2027-01-26",
+   "session": "pre",
+   "last_us": "2026-01-27",
+   "last_et": "2026-01-27T06:02:29-05:00",
+   "last_acc": "0000731766-26-000025",
+   "cik": 731766
+  },
+  {
+   "ticker": "KO",
+   "company": "COCA COLA CO",
+   "pred_us": "2027-02-09",
+   "session": "pre",
+   "last_us": "2026-02-10",
+   "last_et": "2026-02-10T06:59:38-05:00",
+   "last_acc": "0001628280-26-006642",
+   "cik": 21344
+  },
+  {
+   "ticker": "AMD",
+   "company": "ADVANCED MICRO DEVICES INC",
+   "pred_us": "2027-02-02",
+   "session": "post",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-03T16:16:18-05:00",
+   "last_acc": "0000002488-26-000014",
+   "cik": 2488
+  },
+  {
+   "ticker": "PLTR",
+   "company": "Palantir Technologies Inc.",
+   "pred_us": "2027-02-01",
+   "session": "post",
+   "last_us": "2026-02-02",
+   "last_et": "2026-02-02T16:06:08-05:00",
+   "last_acc": "0001321655-26-000004",
+   "cik": 1321655
+  },
+  {
+   "ticker": "CRM",
+   "company": "Salesforce, Inc.",
+   "pred_us": "2027-02-24",
+   "session": "post",
+   "last_us": "2026-02-25",
+   "last_et": "2026-02-25T16:03:12-05:00",
+   "last_acc": "0001108524-26-000056",
+   "cik": 1108524
+  },
+  {
+   "ticker": "CSCO",
+   "company": "CISCO SYSTEMS, INC.",
+   "pred_us": "2027-02-10",
+   "session": "post",
+   "last_us": "2026-02-11",
+   "last_et": "2026-02-11T16:07:20-05:00",
+   "last_acc": "0000858877-26-000006",
+   "cik": 858877
+  },
+  {
+   "ticker": "IBM",
+   "company": "INTERNATIONAL BUSINESS MACHINES CORP",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:10:27-05:00",
+   "last_acc": "0000051143-26-000004",
+   "cik": 51143
+  },
+  {
+   "ticker": "WFC",
+   "company": "WELLS FARGO & COMPANY/MN",
+   "pred_us": "2027-01-13",
+   "session": "pre",
+   "last_us": "2026-01-14",
+   "last_et": "2026-01-14T06:28:36-05:00",
+   "last_acc": "0000072971-26-000009",
+   "cik": 72971
+  },
+  {
+   "ticker": "GS",
+   "company": "GOLDMAN SACHS GROUP INC",
+   "pred_us": "2027-01-07",
+   "session": "post",
+   "last_us": "2026-01-08",
+   "last_et": "2026-01-08T16:15:56-05:00",
+   "last_acc": "0000886982-26-000004",
+   "cik": 886982
+  },
+  {
+   "ticker": "MS",
+   "company": "MORGAN STANLEY",
+   "pred_us": "2027-01-14",
+   "session": "pre",
+   "last_us": "2026-01-15",
+   "last_et": "2026-01-15T08:33:09-05:00",
+   "last_acc": "0000895421-26-000007",
+   "cik": 895421
+  },
+  {
+   "ticker": "INTC",
+   "company": "INTEL CORP",
+   "pred_us": "2027-01-21",
+   "session": "post",
+   "last_us": "2026-01-22",
+   "last_et": "2026-01-22T16:10:56-05:00",
+   "last_acc": "0000050863-26-000009",
+   "cik": 50863
+  },
+  {
+   "ticker": "QCOM",
+   "company": "QUALCOMM INC/DE",
+   "pred_us": "2027-02-03",
+   "session": "post",
+   "last_us": "2026-02-04",
+   "last_et": "2026-02-04T16:00:59-05:00",
+   "last_acc": "0000804328-26-000016",
+   "cik": 804328
+  },
+  {
+   "ticker": "TXN",
+   "company": "TEXAS INSTRUMENTS INC",
+   "pred_us": "2027-01-26",
+   "session": "post",
+   "last_us": "2026-01-27",
+   "last_et": "2026-01-27T16:05:34-05:00",
+   "last_acc": "0000097476-26-000003",
+   "cik": 97476
+  },
+  {
+   "ticker": "NOW",
+   "company": "ServiceNow, Inc.",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:11:25-05:00",
+   "last_acc": "0001373715-26-000005",
+   "cik": 1373715
+  },
+  {
+   "ticker": "INTU",
+   "company": "INTUIT INC.",
+   "pred_us": "2027-02-25",
+   "session": "post",
+   "last_us": "2026-02-26",
+   "last_et": "2026-02-26T16:02:55-05:00",
+   "last_acc": "0000896878-26-000012",
+   "cik": 896878
+  },
+  {
+   "ticker": "AMAT",
+   "company": "APPLIED MATERIALS INC /DE",
+   "pred_us": "2027-02-11",
+   "session": "post",
+   "last_us": "2026-02-12",
+   "last_et": "2026-02-12T16:03:26-05:00",
+   "last_acc": "0001628280-26-007661",
+   "cik": 6951
+  },
+  {
+   "ticker": "LRCX",
+   "company": "LAM RESEARCH CORP",
+   "pred_us": "2027-01-27",
+   "session": "post",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T16:06:48-05:00",
+   "last_acc": "0000707549-26-000006",
+   "cik": 707549
+  },
+  {
+   "ticker": "KLAC",
+   "company": "KLA CORP",
+   "pred_us": "2027-01-28",
+   "session": "post",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T16:06:24-05:00",
+   "last_acc": "0000319201-26-000006",
+   "cik": 319201
+  },
+  {
+   "ticker": "PEP",
+   "company": "PEPSICO INC",
+   "pred_us": "2027-02-02",
+   "session": "post",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-02T18:12:16-05:00",
+   "last_acc": "0000077476-26-000009",
+   "cik": 77476
+  },
+  {
+   "ticker": "MCD",
+   "company": "MCDONALDS CORP",
+   "pred_us": "2027-02-10",
+   "session": "post",
+   "last_us": "2026-02-11",
+   "last_et": "2026-02-11T16:02:36-05:00",
+   "last_acc": "0000063908-26-000032",
+   "cik": 63908
+  },
+  {
+   "ticker": "DIS",
+   "company": "Walt Disney Co",
+   "pred_us": "2027-02-01",
+   "session": "pre",
+   "last_us": "2026-02-02",
+   "last_et": "2026-02-02T06:42:45-05:00",
+   "last_acc": "0001744489-26-000018",
+   "cik": 1744489
+  },
+  {
+   "ticker": "SBUX",
+   "company": "STARBUCKS CORP",
+   "pred_us": "2027-01-27",
+   "session": "pre",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T07:46:43-05:00",
+   "last_acc": "0000829224-26-000010",
+   "cik": 829224
+  },
+  {
+   "ticker": "BA",
+   "company": "BOEING CO",
+   "pred_us": "2027-01-26",
+   "session": "pre",
+   "last_us": "2026-01-27",
+   "last_et": "2026-01-27T07:30:46-05:00",
+   "last_acc": "0001628280-26-003518",
+   "cik": 12927
+  },
+  {
+   "ticker": "CAT",
+   "company": "CATERPILLAR INC",
+   "pred_us": "2027-01-28",
+   "session": "pre",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T06:31:34-05:00",
+   "last_acc": "0000018230-26-000003",
+   "cik": 18230
+  },
+  {
+   "ticker": "GE",
+   "company": "GENERAL ELECTRIC CO",
+   "pred_us": "2027-01-21",
+   "session": "pre",
+   "last_us": "2026-01-22",
+   "last_et": "2026-01-22T06:38:59-05:00",
+   "last_acc": "0000040545-26-000005",
+   "cik": 40545
+  },
+  {
+   "ticker": "PFE",
+   "company": "PFIZER INC",
+   "pred_us": "2027-02-02",
+   "session": "pre",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-03T07:01:37-05:00",
+   "last_acc": "0000078003-26-000005",
+   "cik": 78003
+  },
+  {
+   "ticker": "MRK",
+   "company": "Merck & Co., Inc.",
+   "pred_us": "2027-02-02",
+   "session": "pre",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-03T06:38:40-05:00",
+   "last_acc": "0001104659-26-009495",
+   "cik": 310158
+  },
+  {
+   "ticker": "TMO",
+   "company": "THERMO FISHER SCIENTIFIC INC.",
+   "pred_us": "2027-01-28",
+   "session": "pre",
+   "last_us": "2026-01-29",
+   "last_et": "2026-01-29T06:02:55-05:00",
+   "last_acc": "0000097745-26-000012",
+   "cik": 97745
+  },
+  {
+   "ticker": "ISRG",
+   "company": "INTUITIVE SURGICAL INC",
+   "pred_us": "2027-01-13",
+   "session": "pre",
+   "last_us": "2026-01-14",
+   "last_et": "2026-01-14T08:58:49-05:00",
+   "last_acc": "0001035267-26-000003",
+   "cik": 1035267
+  },
+  {
+   "ticker": "UBER",
+   "company": "Uber Technologies, Inc",
+   "pred_us": "2027-02-03",
+   "session": "pre",
+   "last_us": "2026-02-04",
+   "last_et": "2026-02-04T06:56:12-05:00",
+   "last_acc": "0001543151-26-000011",
+   "cik": 1543151
+  },
+  {
+   "ticker": "ABNB",
+   "company": "Airbnb, Inc.",
+   "pred_us": "2027-02-11",
+   "session": "post",
+   "last_us": "2026-02-12",
+   "last_et": "2026-02-12T16:01:56-05:00",
+   "last_acc": "0001193125-26-048670",
+   "cik": 1559720
+  },
+  {
+   "ticker": "BKNG",
+   "company": "Booking Holdings Inc.",
+   "pred_us": "2027-02-17",
+   "session": "post",
+   "last_us": "2026-02-18",
+   "last_et": "2026-02-18T16:02:41-05:00",
+   "last_acc": "0001075531-26-000008",
+   "cik": 1075531
+  },
+  {
+   "ticker": "COIN",
+   "company": "Coinbase Global, Inc.",
+   "pred_us": "2027-02-11",
+   "session": "post",
+   "last_us": "2026-02-12",
+   "last_et": "2026-02-12T16:06:44-05:00",
+   "last_acc": "0001679788-26-000011",
+   "cik": 1679788
+  },
+  {
+   "ticker": "PYPL",
+   "company": "PayPal Holdings, Inc.",
+   "pred_us": "2027-02-02",
+   "session": "pre",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-03T07:08:08-05:00",
+   "last_acc": "0001633917-26-000021",
+   "cik": 1633917
+  },
+  {
+   "ticker": "ANET",
+   "company": "Arista Networks, Inc.",
+   "pred_us": "2027-02-11",
+   "session": "post",
+   "last_us": "2026-02-12",
+   "last_et": "2026-02-12T16:07:57-05:00",
+   "last_acc": "0001596532-26-000010",
+   "cik": 1596532
+  },
+  {
+   "ticker": "PANW",
+   "company": "Palo Alto Networks Inc",
+   "pred_us": "2027-02-16",
+   "session": "post",
+   "last_us": "2026-02-17",
+   "last_et": "2026-02-17T16:14:09-05:00",
+   "last_acc": "0001327567-26-000003",
+   "cik": 1327567
+  },
+  {
+   "ticker": "SNOW",
+   "company": "Snowflake Inc.",
+   "pred_us": "2027-02-24",
+   "session": "post",
+   "last_us": "2026-02-25",
+   "last_et": "2026-02-25T16:07:39-05:00",
+   "last_acc": "0001628280-26-011631",
+   "cik": 1640147
+  },
+  {
+   "ticker": "DELL",
+   "company": "Dell Technologies Inc.",
+   "pred_us": "2027-02-25",
+   "session": "post",
+   "last_us": "2026-02-26",
+   "last_et": "2026-02-26T16:08:45-05:00",
+   "last_acc": "0001571996-26-000003",
+   "cik": 1571996
+  },
+  {
+   "ticker": "SMCI",
+   "company": "Super Micro Computer, Inc.",
+   "pred_us": "2027-02-02",
+   "session": "post",
+   "last_us": "2026-02-03",
+   "last_et": "2026-02-03T16:51:51-05:00",
+   "last_acc": "0001375365-26-000006",
+   "cik": 1375365
+  },
+  {
+   "ticker": "C",
+   "company": "CITIGROUP INC",
+   "pred_us": "2027-01-13",
+   "session": "mid",
+   "last_us": "2026-01-14",
+   "last_et": "2026-01-14T10:21:44-05:00",
+   "last_acc": "0001104659-26-003604",
+   "cik": 831001
+  },
+  {
+   "ticker": "T",
+   "company": "AT&T INC.",
+   "pred_us": "2027-01-27",
+   "session": "pre",
+   "last_us": "2026-01-28",
+   "last_et": "2026-01-28T06:35:27-05:00",
+   "last_acc": "0000732717-26-000047",
+   "cik": 732717
+  },
+  {
+   "ticker": "VZ",
+   "company": "VERIZON COMMUNICATIONS INC",
+   "pred_us": "2027-01-29",
+   "session": "pre",
+   "last_us": "2026-01-30",
+   "last_et": "2026-01-30T06:30:56-05:00",
+   "last_acc": "0000732712-26-000003",
+   "cik": 732712
+  },
+  {
+   "ticker": "LOW",
+   "company": "LOWES COMPANIES INC",
+   "pred_us": "2027-02-24",
+   "session": "pre",
+   "last_us": "2026-02-25",
+   "last_et": "2026-02-25T08:44:53-05:00",
+   "last_acc": "0000060667-26-000020",
+   "cik": 60667
+  }
+ ],
+ "missing": []
+}

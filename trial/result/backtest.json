@@ -1,0 +1,514 @@
+{
+ "window": [
+  "2026-10-01",
+  "2026-11-30"
+ ],
+ "rows": [
+  {
+   "ticker": "NVDA",
+   "actual": "2026-11-17",
+   "pred": "2026-11-18",
+   "diff_days": -1,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "AAPL",
+   "actual": "2026-11-02",
+   "pred": "2026-10-29",
+   "diff_days": 4,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "MSFT",
+   "actual": "2026-10-28",
+   "pred": "2026-10-28",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "GOOGL",
+   "actual": "2026-10-28",
+   "pred": "2026-10-28",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "AMZN",
+   "actual": "2026-10-29",
+   "pred": "2026-10-29",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "META",
+   "actual": "2026-10-21",
+   "pred": "2026-10-28",
+   "diff_days": -7,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "TSLA",
+   "actual": "2026-10-02",
+   "pred": "2026-10-01",
+   "diff_days": 1,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "JPM",
+   "actual": "2026-10-13",
+   "pred": "2026-10-13",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "LLY",
+   "actual": "2026-10-29",
+   "pred": "2026-10-29",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "V",
+   "actual": "2026-10-27",
+   "pred": "2026-10-27",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "WMT",
+   "actual": "2026-11-19",
+   "pred": "2026-11-19",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "MA",
+   "actual": "2026-10-29",
+   "pred": "2026-10-29",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "NFLX",
+   "actual": "2026-10-20",
+   "pred": "2026-10-20",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "XOM",
+   "actual": "2026-10-30",
+   "pred": null
+  },
+  {
+   "ticker": "JNJ",
+   "actual": "2026-10-13",
+   "pred": "2026-10-13",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "HD",
+   "actual": "2026-11-17",
+   "pred": "2026-11-17",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "PG",
+   "actual": "2026-10-22",
+   "pred": "2026-10-23",
+   "diff_days": -1,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "ABBV",
+   "actual": "2026-10-05",
+   "pred": "2026-10-02",
+   "diff_days": 3,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "ABBV",
+   "actual": "2026-10-30",
+   "pred": "2026-10-30",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "BAC",
+   "actual": "2026-10-14",
+   "pred": "2026-10-14",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "UNH",
+   "actual": "2026-10-13",
+   "pred": "2026-10-27",
+   "diff_days": -14,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "KO",
+   "actual": "2026-10-27",
+   "pred": "2026-10-20",
+   "diff_days": 7,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "AMD",
+   "actual": "2026-11-03",
+   "pred": "2026-11-03",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "PLTR",
+   "actual": "2026-11-02",
+   "pred": "2026-11-02",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "CSCO",
+   "actual": "2026-11-12",
+   "pred": "2026-11-11",
+   "diff_days": 1,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "IBM",
+   "actual": "2026-10-21",
+   "pred": "2026-10-21",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "WFC",
+   "actual": "2026-10-13",
+   "pred": "2026-10-13",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "GS",
+   "actual": "2026-10-13",
+   "pred": "2026-10-13",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "MS",
+   "actual": "2026-10-14",
+   "pred": "2026-10-14",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "INTC",
+   "actual": "2026-10-29",
+   "pred": "2026-10-22",
+   "diff_days": 7,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "QCOM",
+   "actual": "2026-11-04",
+   "pred": "2026-11-04",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "TXN",
+   "actual": "2026-10-21",
+   "pred": "2026-10-20",
+   "diff_days": 1,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "NOW",
+   "actual": "2026-10-28",
+   "pred": "2026-10-28",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "INTU",
+   "actual": "2026-11-19",
+   "pred": "2026-11-19",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "AMAT",
+   "actual": "2026-11-12",
+   "pred": "2026-11-12",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "LRCX",
+   "actual": "2026-10-21",
+   "pred": "2026-10-21",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "KLAC",
+   "actual": "2026-10-28",
+   "pred": "2026-10-28",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "PEP",
+   "actual": "2026-10-08",
+   "pred": "2026-10-08",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "MCD",
+   "actual": "2026-11-04",
+   "pred": "2026-11-04",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "DIS",
+   "actual": "2026-11-17",
+   "pred": "2026-11-12",
+   "diff_days": 5,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "NKE",
+   "actual": "2026-10-01",
+   "pred": "2026-09-29",
+   "diff_days": 2,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "SBUX",
+   "actual": "2026-10-29",
+   "pred": "2026-10-28",
+   "diff_days": 1,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "BA",
+   "actual": "2026-10-27",
+   "pred": "2026-10-28",
+   "diff_days": -1,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "CAT",
+   "actual": "2026-10-29",
+   "pred": "2026-10-28",
+   "diff_days": 1,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "GE",
+   "actual": "2026-10-20",
+   "pred": "2026-10-20",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "PFE",
+   "actual": "2026-11-03",
+   "pred": "2026-11-03",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "MRK",
+   "actual": "2026-10-29",
+   "pred": "2026-10-29",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "TMO",
+   "actual": "2026-10-21",
+   "pred": "2026-10-21",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "ISRG",
+   "actual": "2026-10-20",
+   "pred": "2026-10-20",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "UBER",
+   "actual": "2026-11-04",
+   "pred": "2026-11-03",
+   "diff_days": 1,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "ABNB",
+   "actual": "2026-11-05",
+   "pred": "2026-11-05",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "BKNG",
+   "actual": "2026-11-03",
+   "pred": "2026-10-27",
+   "diff_days": 7,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "COIN",
+   "actual": "2026-10-29",
+   "pred": "2026-10-29",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "PYPL",
+   "actual": "2026-10-27",
+   "pred": "2026-10-27",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "MRVL",
+   "actual": "2026-11-02",
+   "pred": null
+  },
+  {
+   "ticker": "ANET",
+   "actual": "2026-11-03",
+   "pred": "2026-11-03",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "PANW",
+   "actual": "2026-11-18",
+   "pred": "2026-11-18",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "CRWD",
+   "actual": "2026-11-23",
+   "pred": "2026-12-01",
+   "diff_days": -8,
+   "session_actual": "pre",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "DELL",
+   "actual": "2026-11-24",
+   "pred": "2026-11-24",
+   "diff_days": 0,
+   "session_actual": "post",
+   "session_pred": "post"
+  },
+  {
+   "ticker": "SMCI",
+   "actual": "2026-10-20",
+   "pred": "2026-10-22",
+   "diff_days": -2,
+   "session_actual": "post",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "C",
+   "actual": "2026-10-13",
+   "pred": "2026-10-13",
+   "diff_days": 0,
+   "session_actual": "mid",
+   "session_pred": "mid"
+  },
+  {
+   "ticker": "T",
+   "actual": "2026-10-21",
+   "pred": "2026-10-21",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "VZ",
+   "actual": "2026-10-26",
+   "pred": "2026-10-28",
+   "diff_days": -2,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  },
+  {
+   "ticker": "LOW",
+   "actual": "2026-11-18",
+   "pred": "2026-11-18",
+   "diff_days": 0,
+   "session_actual": "pre",
+   "session_pred": "pre"
+  }
+ ]
+}
