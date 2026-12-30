@@ -170,8 +170,10 @@ def picked_figures(key, picked):
             cand = [x for x in cup_candidates(rows) if x[3] == h]
             if not cand:
                 continue
-            title = f"실제 사례: {rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 컵앤핸들"
-            html, _ = _finish(cup_figure(rows, cand[0], title), rows, h, "손잡이 고점 돌파")
+            tag = {"good": "잘된 사례", "bad": "잘 안 된 사례"}.get(p.get("role"), "")
+            title = f"{tag + ': ' if tag else '실제 사례: '}{rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 컵앤핸들"
+            html, good = _finish(cup_figure(rows, cand[0], title), rows, h, "손잡이 고점 돌파")
+            html += cup_reason(cup_metrics(rows, cand[0]), good if not p.get("role") else p["role"] == "good")
         else:
             html, _ = figure(rows, h, p["kind"])
         out.append(html)
@@ -253,7 +255,9 @@ def scan_cups(cfg, key, today=None, log=print, codes=None):
             h = cand[3]
             r = outcome(rows, h)
             d = rows[h]["date"]
+            mt = cup_metrics(rows, cand)
             res.append({"code": code, "name": rows[h]["name"], "date": d, "after40": round(r * 100, 1),
+                        "metrics": {k: (round(v, 1) if isinstance(v, float) else v) for k, v in mt.items()},
                         "svg": cup_figure(rows, cand, f"{rows[h]['name']} {d[:4]}.{d[4:6]} 컵앤핸들 후보").svg(
                             f"{rows[h]['name']} 후보 {d}, 40거래일 뒤 {r * 100:+.0f}%")})
         log(f"[후보] {code} {len(rows)}일치, 후보 {len(res)}개", flush=True)
@@ -264,3 +268,54 @@ def scan_cups(cfg, key, today=None, log=print, codes=None):
         for res in ex.map(one, codes or cfg.get("universe", [])):
             out.extend(res)
     return out
+
+
+# ---------------------------------------------------------------- 성공·실패 이유(차트에서 보이는 것만)
+def cup_metrics(rows, cand):
+    i, kb, j, h = cand
+    cl = [r["c"] for r in rows]
+    vol = [r["v"] or 0 for r in rows]
+    left, bottom = cl[i], cl[kb]
+    hlow = min(cl[j:h])
+    avgv = sum(vol[h - 50:h]) / 50 or 1
+    after = cl[h:h + 41]
+    hhigh = max(r["h"] for r in rows[j:h])
+    return {
+        "cup_depth": (1 - bottom / left) * 100,
+        "cup_weeks": (j - i) / 5,
+        "handle_days": h - j,
+        "handle_depth": (1 - hlow / max(cl[j:h])) * 100,
+        "handle_upper": hlow >= bottom + (left - bottom) / 2,
+        "breakout_vol": vol[h] / avgv,
+        "max_gain": (max(after) / cl[h] - 1) * 100,
+        "max_drop": (1 - min(after) / cl[h]) * 100,
+        "fell_below_handle": min(after[:15]) < hhigh * 0.97,
+        "vol_after": (sum(vol[h + 1:h + 11]) / 10) / avgv,
+        "result": (after[-1] / cl[h] - 1) * 100,
+    }
+
+
+def cup_reason(m, good):
+    """숫자는 모두 프로그램이 주가에서 계산한 값이에요. 원인을 단정하지 않아요."""
+    pts = [f"컵 깊이는 왼쪽 고점에서 약 {m['cup_depth']:.0f}%, 컵이 만들어지는 데 약 {m['cup_weeks']:.0f}주가 걸렸어요.",
+           f"손잡이는 약 {m['handle_days']}거래일 동안 {m['handle_depth']:.0f}% 정도 살짝 빠졌고, "
+           + ("컵의 위쪽 절반에서 생겼어요." if m["handle_upper"] else "컵의 아래쪽까지 내려갔어요."),
+           f"뚫은 날 거래량은 그전 50일 평균의 약 {m['breakout_vol']:.1f}배였어요."]
+    if good:
+        pts.append(f"뚫은 뒤 두 달 안에 가장 높을 때는 약 {m['max_gain']:.0f}%까지 올랐고, "
+                   + ("손잡이 고점 아래로 크게 밀리지 않고 버텼어요." if not m["fell_below_handle"] else "중간에 한 번 손잡이 고점 아래로 밀렸다가 다시 올라왔어요."))
+        if m["vol_after"] >= 1.2:
+            pts.append(f"뚫은 뒤 열흘 동안도 거래량이 평균보다 많았어요(약 {m['vol_after']:.1f}배). 사려는 사람이 이어졌다는 신호로 볼 수 있어요.")
+        head = "잘된 이유로 볼 수 있는 점(차트에서 보이는 것)"
+    else:
+        pts.append(f"뚫은 뒤 가장 높을 때도 약 {m['max_gain']:.0f}% 오르는 데 그쳤고, "
+                   + ("보름 안에 손잡이 고점 아래로 다시 내려왔어요. 돌파가 실패했다는 신호예요." if m["fell_below_handle"] else "그 뒤 점점 밀려 내려갔어요."))
+        if m["cup_depth"] > 33:
+            pts.append("컵이 깊은 편이라, 다시 올라오는 길에 예전 고점 근처에서 팔려는 물량이 많았을 수 있어요.")
+        if m["vol_after"] < 1.0:
+            pts.append(f"뚫은 뒤 열흘 동안 거래량은 평균보다 적었어요(약 {m['vol_after']:.1f}배). 따라 사려는 힘이 약했다고 볼 수 있어요.")
+        head = "잘 안 된 이유로 볼 수 있는 점(차트에서 보이는 것)"
+    tail = "시장 전체 흐름이나 회사 소식처럼 이 그림만으로 알 수 없는 원인도 있을 수 있어요."
+    return ("<div style='border:1px solid #d0d7de;border-radius:8px;padding:10px 14px;margin:6px 0 18px;background:#f6f8fa'>"
+            f"<b>{esc(head)}</b><ul style='margin:6px 0'>" + "".join(f"<li>{esc(p)}</li>" for p in pts)
+            + f"</ul><span style='font-size:13px;color:{charts.MUTED}'>{esc(tail)}</span></div>")

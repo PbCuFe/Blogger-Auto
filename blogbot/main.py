@@ -184,6 +184,7 @@ def run(mode, fixture=False):
         print(f"[후보] 컵앤핸들 후보 {len(cands)}개")
         for c in cands:
             print(f"=====CUP {c['code']} {c['name']} {c['date']} {c['after40']}=====")
+            print("METRICS " + json.dumps(c["metrics"], ensure_ascii=False))
             print(c["svg"])
             print("=====END=====")
         return 0
