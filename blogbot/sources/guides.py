@@ -85,6 +85,12 @@ def find_items(cfg, history_ids, base_dir, limit=1):
     return out
 
 
+def _table_text(table):
+    if not table:
+        return ""
+    return "\n" + " ".join(table["headers"]) + "\n" + "\n".join(" ".join(r) for r in table["rows"])
+
+
 def build_material(item, history=None):
     t = item["topic"]
     label = t.get("label") or DEFAULT_LABEL
@@ -99,13 +105,17 @@ def build_material(item, history=None):
         "figure_html": charts.figure_for(t["id"]) if label == CHART_LABEL else "",
         "topic_title": t["title"],
         "facts": t["facts"],
-        "text": t["title"] + "\n" + "\n".join(t["facts"]),
+        "table": t.get("table"),
+        "text": t["title"] + "\n" + "\n".join(t["facts"]) + _table_text(t.get("table")),
     }
 
 
 def prompt(material):
     facts = "\n".join(f"- {x}" for x in material["facts"])
     style = ""
+    if material.get("table"):
+        style += ("이 글의 요약 바로 아래에 프로그램이 만든 표('" + material["table"]["caption"] + "')가 들어가요. "
+                  "본문에서 '위 표처럼' 하고 표를 가리켜도 좋고, 표의 내용과 다른 숫자는 쓰지 마세요.\n\n")
     if material.get("figure_html"):
         style += ("이 글의 요약 바로 아래에 개념을 보여 주는 예시 차트 그림이 들어가요. "
                   "본문에서 '위 그림처럼', '그림에서 보듯이'처럼 그림을 가리키며 어디를 보면 되는지 한두 번 짚어 주세요. "

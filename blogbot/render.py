@@ -18,6 +18,19 @@ def _figures(figs):
             "<th style='text-align:left;padding:6px 10px'>변화</th></tr>" + rows + "</table>")
 
 
+def _table(tb):
+    """주제 파일에 적어 둔 표(사실 확인한 내용)를 그려요. AI가 만든 표가 아니에요."""
+    if not tb:
+        return ""
+    th = "padding:8px 10px;border:1px solid #d0d7de;background:#f6f8fa;text-align:left;font-size:14px"
+    td = "padding:8px 10px;border:1px solid #d0d7de;font-size:14px;vertical-align:top"
+    head = "".join(f"<th style='{th}'>{esc(h)}</th>" for h in tb["headers"])
+    rows = "".join("<tr>" + "".join(f"<td style='{td}'>{esc(c)}</td>" for c in r) + "</tr>" for r in tb["rows"])
+    return (f"<div style='overflow-x:auto;margin:16px 0'><table style='border-collapse:collapse;width:100%'>"
+            f"<caption style='text-align:left;font-weight:bold;padding:4px 0 8px'>{esc(tb.get('caption'))}</caption>"
+            f"<tr>{head}</tr>{rows}</table></div>")
+
+
 def to_html(post, material, cfg, warnings=None):
     parts = []
     if warnings:
@@ -26,6 +39,7 @@ def to_html(post, material, cfg, warnings=None):
                      + "<br>".join(esc(w) for w in warnings) + "</div>")
     parts.append(f"<p><b>{esc(post.get('summary'))}</b></p>")
     parts.append(_figures(post.get("key_figures")))
+    parts.append(_table(material.get("table")))
     if material.get("figure_html"):
         parts.append(material["figure_html"])  # 프로그램이 직접 그린 예시 그림(AI 글 아님)
     for s in post.get("sections", []) or []:

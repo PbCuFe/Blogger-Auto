@@ -33,3 +33,17 @@ class ChartTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TableTest(unittest.TestCase):
+    def test_table_rendered_and_numbers_allowed(self):
+        from blogbot import checks
+        with open(os.path.join(main.BASE, "topics", "guides.json"), encoding="utf-8") as f:
+            t = [x for x in json.load(f)["topics"] if x["id"] == "g-circuit-breaker"][0]
+        m = guides.build_material({"id": "guide:" + t["id"], "type": "guide", "topic": t})
+        post = {"title": "t", "summary": "s", "sections": [{"heading": "h", "paragraphs": ["1단계는 7%, 3단계는 20%예요."]}]}
+        html = render.to_html(post, m, {})
+        self.assertIn("<table", html)
+        self.assertLess(html.index("<table"), html.index("<h2>"))
+        self.assertEqual(checks.unverified_numbers(post, m["text"], ()), [])
+        self.assertIn("위 표처럼", guides.prompt(m)[1])
