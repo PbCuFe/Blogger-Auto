@@ -152,6 +152,8 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "addcases":
+        return add_cases(cfg, history, hist_path)
     if mode == "krsync":
         # 한국 시세 저장본 채우기: 한 번에 12분까지만 받고, 다음 실행이 이어서 받아요
         import time
@@ -332,6 +334,43 @@ def add_figures(cfg, history, hist_path):
     return 0
 
 
+def add_cases(cfg, history, hist_path):
+    """이미 만든 차트 글(임시저장·예약)에 실제 과거 사례를 넣어요. 사용자가 고친 내용은 그대로 두고,
+    '자주 묻는 질문' 앞(없으면 맨 아래 안내 앞)에 끼워 넣어요."""
+    token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+    blog_id = env("BLOGGER_BLOG_ID")
+    n = 0
+    for p in history["posts"]:
+        if p.get("label") != guides.CHART_LABEL or p.get("real_cases") or not p.get("blogger_id"):
+            continue
+        sec = real_cases_html(cfg, p["id"].split(":", 1)[1])
+        if not sec:
+            continue
+        post = blogger.get_post(token, blog_id, p["blogger_id"])
+        if post.get("status") == "LIVE":
+            print(f"[사례] 이미 공개된 글이라 건드리지 않아요: {post.get('title')}")
+            continue
+        html = post.get("content", "")
+        if "실제 과거 사례로 보기" in html:
+            p["real_cases"] = True
+            continue
+        for marker in ("<h2>자주 묻는 질문", "<hr>"):
+            k = html.find(marker)
+            if k >= 0:
+                html = html[:k] + sec + "\n" + html[k:]
+                break
+        else:
+            html = html + "\n" + sec
+        res = blogger.patch_content(token, blog_id, p["blogger_id"], html)
+        kept = "실제 과거 사례로 보기" in (res.get("content") or "")
+        print(f"[사례] {post.get('title')} ({post.get('status')}) 실제 사례 넣음 / 그대로 받았나: {'예' if kept else '아니요'}")
+        p["real_cases"] = kept
+        n += 1
+    save_json(hist_path, history)
+    print(f"[사례] {n}개 글에 실제 사례를 넣었어요.")
+    return 0
+
+
 def check(cfg):
     ok = True
     try:
@@ -377,7 +416,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases"):
         print(__doc__)
         sys.exit(2)
     try:
