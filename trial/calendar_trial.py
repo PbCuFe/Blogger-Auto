@@ -4,7 +4,7 @@
    = 작년 같은 분기 8-K(항목 2.02) 날짜 + 364일(같은 요일).
 2) 맞는지 재기: 2026년 10~11월 실제 발표일을, 2025년 같은 분기 날짜로 예상했다면
    며칠 차이가 났는지 비교.
-결과는 trial/out/*.json 으로 저장해요. SEC 공개 자료만 씁니다.
+결과는 trial/result/*.json 으로 저장해요. SEC 공개 자료만 씁니다.
 """
 import datetime as dt
 import json
@@ -91,12 +91,12 @@ def main():
             back.append({"ticker": t, "actual": a["date"].isoformat(), "pred": pred.isoformat(),
                          "diff_days": (a["date"] - pred).days, "session_actual": sa, "session_pred": sp})
         print(f"{t} 완료")
-    os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "result"), exist_ok=True)
     json.dump({"made_at": dt.datetime.now(dt.timezone.utc).isoformat(), "window": [start.isoformat(), end.isoformat()],
-               "items": cal, "missing": missing}, open(os.path.join(ROOT, "out", "calendar.json"), "w", encoding="utf-8"),
+               "items": cal, "missing": missing}, open(os.path.join(ROOT, "result", "calendar.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
     json.dump({"window": [bt_start.isoformat(), bt_end.isoformat()], "rows": back},
-              open(os.path.join(ROOT, "out", "backtest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+              open(os.path.join(ROOT, "result", "backtest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"예상 {len(cal)}건, 비교 {len(back)}건, 못 찾음 {missing}")
 
 
