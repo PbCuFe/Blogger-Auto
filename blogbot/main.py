@@ -152,6 +152,23 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "inspect":
+        # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
+        import re
+        token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+        for p in history["posts"]:
+            if p.get("label") != guides.CHART_LABEL or not p.get("blogger_id"):
+                continue
+            post = blogger.get_post(token, env("BLOGGER_BLOG_ID"), p["blogger_id"])
+            html = post.get("content", "")
+            print(f"[검사] {post.get('title')} ({post.get('status')}) 길이 {len(html)}")
+            for k, m in enumerate(re.finditer(r"<svg[^>]*>", html)):
+                body = html[m.end():m.end() + 30000]
+                end = body.find("</svg>")
+                inner = body[:end if end >= 0 else 0]
+                print(f"  그림{k}: 여는태그 {m.group(0)[:260]}")
+                print(f"     안쪽 길이 {len(inner)}, rect {inner.count('<rect')}, text {inner.count('<text')}, line {inner.count('<line')}")
+        return 0
     if mode == "addcases":
         return add_cases(cfg, history, hist_path)
     if mode == "krsync":
@@ -417,7 +434,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect"):
         print(__doc__)
         sys.exit(2)
     try:
