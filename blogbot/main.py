@@ -103,6 +103,9 @@ def write_post(cfg, material, api_key, fixture=False):
                              " 소제목마다 단락 3개, 단락마다 4문장 이상 쓰고, 사실 목록 안의 내용을 더 자세히 풀어 주세요.")
                     # 다시 쓸 때는 더 길게 잘 쓰는 일반 flash 모델을 먼저 써 봐요
                     use_models = sorted(models, key=lambda n: "lite" in n.lower())
+                if any("투자 권유" in x for x in last[1]):
+                    hint += (" 투자 권유로 보이는 표현은 '흔한 오해'를 소개할 때도 그대로 쓰지 말고,"
+                             " '항상 오르는 건 아니에요'처럼 다른 말로 바꾸세요.")
                 if any("숫자" in x for x in last[1]):
                     hint += " 원문에 있는 숫자만 쓰고 직접 계산하지 마세요."
             model, post = gemini.generate_json(api_key, use_models, system, user + hint)
