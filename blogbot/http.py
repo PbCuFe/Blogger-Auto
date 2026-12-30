@@ -37,7 +37,7 @@ def request(method, url, *, headers=None, data=None, form=None, timeout=60, retr
                 time.sleep(5 * (attempt + 1))
                 continue
             raise last
-        except urllib.error.URLError as e:
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
             last = e
             if attempt < retries:
                 time.sleep(5 * (attempt + 1))

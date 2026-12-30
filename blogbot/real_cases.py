@@ -155,3 +155,79 @@ def picked_figures(key, picked):
         html, _ = figure(rows, idx[0], p["kind"])
         out.append(html)
     return out
+
+
+# ---------------------------------------------------------------- 컵앤핸들 후보 찾기(사람이 확인할 후보)
+def cup_candidates(rows):
+    """대략적인 규칙으로 컵앤핸들 '후보'를 찾아요. 사람이 그림을 보고 골라야 해요.
+    앞서 30% 넘게 오름 → 왼쪽 고점에서 15~35% 하락 → 7~30주 안에 고점 5% 안쪽까지 회복
+    → 손잡이(1~4주, 12% 안쪽으로 살짝 빠짐, 컵 위쪽 절반) → 손잡이 고점을 거래량과 함께 돌파."""
+    cl = [r["c"] for r in rows]
+    vol = [r["v"] or 0 for r in rows]
+    found = []
+    n = len(rows)
+    i = 200
+    while i < n - 61:
+        # i: 왼쪽 고점 후보 (앞뒤 15일 중 최고)
+        if cl[i] != max(cl[i - 15:i + 16]) or cl[i] < min(cl[i - 120:i]) * 1.3:
+            i += 1
+            continue
+        left = cl[i]
+        best = None
+        for j in range(i + 35, min(n - 70, i + 150)):     # 컵 오른쪽 끝
+            bottom = min(cl[i:j])
+            depth = 1 - bottom / left
+            if not (0.15 <= depth <= 0.35) or cl[j] < left * 0.95 or cl[j] > left * 1.02:
+                continue
+            kb = i + cl[i:j].index(bottom)
+            if not (i + 10 < kb < j - 10):
+                continue
+            # 손잡이: j 뒤 5~20일
+            for h in range(j + 5, j + 21):
+                hlow = min(cl[j:h])
+                hhigh = max(r["h"] for r in rows[j:h])
+                if hlow < left * 0.88 or hlow < bottom + (left - bottom) / 2:
+                    break
+                avgv = sum(vol[h - 50:h]) / 50 or 1
+                if cl[h] > hhigh and vol[h] >= 1.4 * avgv and _clean(rows, i - 20, h + 41):
+                    best = (i, kb, j, h)
+                    break
+            if best:
+                break
+        if best:
+            found.append(best)
+            i = best[3] + 40
+        else:
+            i += 1
+    return found
+
+
+def cup_figure(rows, cand, title=None):
+    i, kb, j, h = cand
+    before = h - i + 25
+    c = render(rows, h, "cup", before=before, after=40, title=title or "", note="손잡이 고점 돌파")
+    s0 = max(0, h - before)
+    tot = len(rows[s0:h + 41]) - 1
+    c.span((i - s0) / tot, (j - s0) / tot, "컵")
+    c.span((j - s0) / tot, (h - s0) / tot, "손잡이", "#1a7f37")
+    return c
+
+
+def scan_cups(cfg, key, today=None, log=print):
+    today = today or dt.date.today()
+    end = (today - dt.timedelta(days=183 + 70)).strftime("%Y%m%d")
+    out = []
+    for code in cfg.get("universe", []):
+        try:
+            rows = kr_prices.daily(key, code, "20200102", end)
+        except Exception as e:
+            log(f"[후보] {code} 실패: {str(e)[:100]}")
+            continue
+        for cand in cup_candidates(rows):
+            h = cand[3]
+            r = outcome(rows, h)
+            d = rows[h]["date"]
+            out.append({"code": code, "name": rows[h]["name"], "date": d, "after40": round(r * 100, 1),
+                        "svg": cup_figure(rows, cand, f"{rows[h]['name']} {d[:4]}.{d[4:6]} 컵앤핸들 후보").svg(
+                            f"{rows[h]['name']} 후보 {d}, 40거래일 뒤 {r * 100:+.0f}%")})
+    return out

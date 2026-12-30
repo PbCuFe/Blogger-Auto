@@ -152,6 +152,15 @@ def run(mode, fixture=False):
         return check(cfg)
     if mode == "addfig":
         return add_figures(cfg, history, hist_path)
+    if mode == "cupscan":
+        from . import real_cases
+        cands = real_cases.scan_cups(cfg.get("real_cases") or {}, env("DATA_GO_KR_KEY"))
+        print(f"[후보] 컵앤핸들 후보 {len(cands)}개")
+        for c in cands:
+            print(f"=====CUP {c['code']} {c['name']} {c['date']} {c['after40']}=====")
+            print(c["svg"])
+            print("=====END=====")
+        return 0
     if mode == "casepreview":
         # 실제 사례 그림 미리보기: 로그에 그림을 찍기만 하고 글은 올리지 않아요
         rc = cfg.get("real_cases") or {}
@@ -340,7 +349,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan"):
         print(__doc__)
         sys.exit(2)
     try:

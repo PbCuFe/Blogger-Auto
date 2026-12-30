@@ -15,7 +15,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, run, addfig, casepreview]
+        options: [check, run, addfig, casepreview, cupscan]
 
 permissions:
   contents: write

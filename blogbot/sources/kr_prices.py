@@ -46,13 +46,13 @@ def _page(key, code, begin, end, page, rows):
     raise last
 
 
-def daily(key, code, begin, end, rows=1000):
+def daily(key, code, begin, end, rows=500):
     """code: 6자리 종목코드, begin/end: 'YYYYMMDD'. 날짜 오름차순 [{date,o,h,l,c,v,name}]."""
     key = key.strip()
     if "%" in key:  # 'Encoding' 키를 넣었으면 한 번 풀어서 써요
         key = urllib.parse.unquote(key)
     out = []
-    for page in range(1, 6):
+    for page in range(1, 9):
         data = _page(key, code, begin, end, page, rows)
         body = data.get("response", {}).get("body", {})
         items = (body.get("items") or {}).get("item") or []
