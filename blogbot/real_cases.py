@@ -292,6 +292,8 @@ def cup_metrics(rows, cand):
         "fell_below_handle": min(after[:15]) < hhigh * 0.97,
         "vol_after": (sum(vol[h + 1:h + 11]) / 10) / avgv,
         "result": (after[-1] / cl[h] - 1) * 100,
+        # 뚫은 가격 위에 1년 안의 더 높은 예전 고점이 있었는지(위에서 팔려는 물량)
+        "overhead": (max(r["h"] for r in rows[max(0, h - 250):i]) / cl[h] - 1) * 100 if i > 0 else 0.0,
     }
 
 
@@ -304,12 +306,17 @@ def cup_reason(m, good):
     if good:
         pts.append(f"뚫은 뒤 두 달 안에 가장 높을 때는 약 {m['max_gain']:.0f}%까지 올랐고, "
                    + ("손잡이 고점 아래로 크게 밀리지 않고 버텼어요." if not m["fell_below_handle"] else "중간에 한 번 손잡이 고점 아래로 밀렸다가 다시 올라왔어요."))
+        if m["overhead"] <= 3:
+            pts.append("뚫은 가격 위에 1년 안의 더 높은 예전 고점이 거의 없었어요. 위에서 기다리던 팔 사람이 적은 자리였다고 볼 수 있어요.")
         if m["vol_after"] >= 1.2:
             pts.append(f"뚫은 뒤 열흘 동안도 거래량이 평균보다 많았어요(약 {m['vol_after']:.1f}배). 사려는 사람이 이어졌다는 신호로 볼 수 있어요.")
         head = "잘된 이유로 볼 수 있는 점(차트에서 보이는 것)"
     else:
         pts.append(f"뚫은 뒤 가장 높을 때도 약 {m['max_gain']:.0f}% 오르는 데 그쳤고, "
                    + ("보름 안에 손잡이 고점 아래로 다시 내려왔어요. 돌파가 실패했다는 신호예요." if m["fell_below_handle"] else "그 뒤 점점 밀려 내려갔어요."))
+        if m["overhead"] > 3:
+            pts.append(f"뚫은 가격보다 약 {m['overhead']:.0f}% 위에 1년 안의 예전 고점이 남아 있었어요. "
+                       "그 근처에서 본전에 팔려는 사람이 많았을 수 있어요.")
         if m["cup_depth"] > 33:
             pts.append("컵이 깊은 편이라, 다시 올라오는 길에 예전 고점 근처에서 팔려는 물량이 많았을 수 있어요.")
         if m["vol_after"] < 1.0:
