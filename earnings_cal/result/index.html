@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미국 어닝 예상 달력</title>
+<meta name="claude:search" content="미국 대형주 61곳의 앞으로 8주 실적 발표 예상일을 한국시간 주간 달력으로 보여 주는 시험 화면이에요. 주를 골라 날짜별 발표 기업과 시각을 보고, 예상이 지난 분기에 얼마나 맞았는지 숫자로 확인해요. 어닝 캘린더, 실적 발표 일정표와 비슷해요.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--sky:light-dark(#4fb3e8,#1d5f88);--soft:light-dark(#eef7fd,#13243a);--line:light-dark(#d4e6f3,#24405e);--org:#ff7a1a;--mut:light-dark(#4a5d75,#a9bdd2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Outfit,"Noto Sans KR",sans-serif;font-weight:600}
+.band{background:var(--sky);color:#0b1726;padding:28px 16px 22px}
+:root[data-theme=dark] .band{color:#e8f1fa}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .band{color:#e8f1fa}}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.08;margin:0 0 10px}
+.lead{margin:0 0 18px;max-width:68ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fig{background:rgba(255,255,255,.22);border-radius:10px;padding:10px 12px}
+.big{font-size:30px;line-height:1.1}.fig .big.hot{color:#7a2f00}
+:root[data-theme=dark] .fig .big.hot{color:var(--org)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fig .big.hot{color:var(--org)}}
+.fig small{display:block;font-size:13px}
+main{padding:18px 16px 40px}
+.weeks{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.weeks button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:22px;font:inherit;font-size:15px;cursor:pointer}
+.weeks button[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff;font-weight:600}
+button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px}
+.day{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);min-height:120px}
+.day h3{margin:0 0 6px;font-size:14px;color:var(--mut);font-weight:600}
+.day.today h3{color:var(--org)}
+.co{display:block;padding:6px 8px;margin-bottom:6px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.35}
+.co b{font-size:15px}.co span{display:block;font-size:13px;color:var(--mut)}
+.co.post{border-left:4px solid var(--sky)}.co.pre{border-left:4px solid var(--org)}.co.mid{border-left:4px solid var(--mut)}
+.empty{font-size:13px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+section{max-width:1240px;margin:28px auto 0}
+h2{font-size:24px;margin:0 0 8px}
+.bars div{display:grid;grid-template-columns:8em minmax(0,1fr) 4.5em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bars .bar{height:16px;border-radius:8px;background:var(--soft);overflow:hidden}.bars .bar i{display:block;height:100%;background:var(--sky)}
+.bars .bar i.hot{background:var(--org)}
+ul{padding-left:1.2em}li{margin:4px 0}
+.note{font-size:13px;color:var(--mut);max-width:80ch}
+.co.done{opacity:.85}.co .ok{color:#127a3a;font-weight:600}
+:root[data-theme=dark] .co .ok{color:#6fdc98}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .co .ok{color:#6fdc98}}
+</style></head><body>
+<div class="band"><div class="wrap">
+<h1>미국 대형주 실적 발표 예상 달력</h1>
+<p class="lead">작년 같은 분기에 각 회사가 SEC에 실적 공시를 낸 날로 앞으로 8주의 발표일을 예상했어요. 이미 발표한 곳은 실제 날짜로 바뀌어요. 모든 시각은 한국시간이에요. 마지막 갱신: 2026-12-31 09:39</p>
+<div class="figs" id="figs"></div></div></div>
+<main><div class="wrap">
+<div class="weeks" id="weeks" role="group" aria-label="주 고르기"></div>
+<div class="grid" id="grid"></div>
+<div class="key"><span><i style="background:var(--org)"></i>미국 장 시작 전 (한국 밤)</span><span><i style="background:var(--sky)"></i>미국 장 마감 후 (한국 아침)</span><span><i style="background:var(--mut)"></i>장중 공시 (실제 발표 시각과 다를 수 있음)</span><span><b class="ok" style="color:inherit">✓</b> 발표 끝남(실제 날짜)</span></div>
+</div>
+<section>
+<h2>예상이 얼마나 맞았나</h2>
+<p class="note">최근 150일 동안 실제로 발표한 날을, 1년 전 같은 분기 날짜로 예상했다면 며칠 차이가 났는지 쟀어요.</p>
+<div class="bars" id="bars"></div>
+<p id="big"></p>
+</section>
+<section>
+<h2>알아 둘 점</h2>
+<ul>
+<li>확정 일정이 아니라 예상이에요. 회사가 날짜를 발표하면 바뀔 수 있어요.</li>
+<li>시각은 공시가 접수된 시각이라, 실제 발표 시각과 몇 분에서 몇 시간 다를 수 있어요.</li>
+<li id="outside"></li>
+</ul>
+<p class="note">자료: 미국 SEC EDGAR 공시(8-K 항목 2.02). 예상일은 프로그램이 계산했어요. 정보 제공용이며 투자 권유가 아닙니다.</p>
+</section></main>
+<script>
+{
+const P={"items": [{"t": "NVDA", "n": "엔비디아", "d": "2027-02-25", "h": "06:31", "s": "post", "pred_us": "2027-02-24", "done": false, "l": "장 마감 후"}, {"t": "AAPL", "n": "애플", "d": "2027-01-29", "h": "06:30", "s": "post", "pred_us": "2027-01-28", "done": false, "l": "장 마감 후"}, {"t": "MSFT", "n": "마이크로소프트", "d": "2027-01-28", "h": "06:04", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "GOOGL", "n": "알파벳(구글)", "d": "2027-02-04", "h": "06:01", "s": "post", "pred_us": "2027-02-03", "done": false, "l": "장 마감 후"}, {"t": "AMZN", "n": "아마존", "d": "2027-02-05", "h": "06:25", "s": "post", "pred_us": "2027-02-04", "done": false, "l": "장 마감 후"}, {"t": "META", "n": "메타", "d": "2027-01-28", "h": "06:04", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "TSLA", "n": "테슬라", "d": "2027-01-28", "h": "06:11", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "JPM", "n": "JP모건", "d": "2027-01-12", "h": "20:41", "s": "pre", "pred_us": "2027-01-12", "done": false, "l": "장 시작 전"}, {"t": "LLY", "n": "일라이릴리", "d": "2027-02-03", "h": "21:05", "s": "pre", "pred_us": "2027-02-03", "done": false, "l": "장 시작 전"}, {"t": "V", "n": "비자", "d": "2027-01-29", "h": "06:05", "s": "post", "pred_us": "2027-01-28", "done": false, "l": "장 마감 후"}, {"t": "WMT", "n": "월마트", "d": "2027-02-18", "h": "20:59", "s": "pre", "pred_us": "2027-02-18", "done": false, "l": "장 시작 전"}, {"t": "MA", "n": "마스터카드", "d": "2027-01-28", "h": "22:03", "s": "pre", "pred_us": "2027-01-28", "done": false, "l": "장 시작 전"}, {"t": "NFLX", "n": "넷플릭스", "d": "2027-01-20", "h": "06:07", "s": "post", "pred_us": "2027-01-19", "done": false, "l": "장 마감 후"}, {"t": "JNJ", "n": "존슨앤드존슨", "d": "2027-01-20", "h": "21:46", "s": "pre", "pred_us": "2027-01-20", "done": false, "l": "장 시작 전"}, {"t": "HD", "n": "홈디포", "d": "2027-02-23", "h": "20:07", "s": "pre", "pred_us": "2027-02-23", "done": false, "l": "장 시작 전"}, {"t": "PG", "n": "P&G", "d": "2027-01-21", "h": "21:02", "s": "pre", "pred_us": "2027-01-21", "done": false, "l": "장 시작 전"}, {"t": "ABBV", "n": "애브비", "d": "2027-02-03", "h": "21:54", "s": "pre", "pred_us": "2027-02-03", "done": false, "l": "장 시작 전"}, {"t": "BAC", "n": "뱅크오브아메리카", "d": "2027-01-13", "h": "20:45", "s": "pre", "pred_us": "2027-01-13", "done": false, "l": "장 시작 전"}, {"t": "UNH", "n": "유나이티드헬스", "d": "2027-01-26", "h": "20:02", "s": "pre", "pred_us": "2027-01-26", "done": false, "l": "장 시작 전"}, {"t": "KO", "n": "코카콜라", "d": "2027-02-09", "h": "20:59", "s": "pre", "pred_us": "2027-02-09", "done": false, "l": "장 시작 전"}, {"t": "AMD", "n": "AMD", "d": "2027-02-03", "h": "06:16", "s": "post", "pred_us": "2027-02-02", "done": false, "l": "장 마감 후"}, {"t": "PLTR", "n": "팔란티어", "d": "2027-02-02", "h": "06:06", "s": "post", "pred_us": "2027-02-01", "done": false, "l": "장 마감 후"}, {"t": "CRM", "n": "세일즈포스", "d": "2027-02-25", "h": "06:03", "s": "post", "pred_us": "2027-02-24", "done": false, "l": "장 마감 후"}, {"t": "CSCO", "n": "시스코", "d": "2027-02-11", "h": "06:07", "s": "post", "pred_us": "2027-02-10", "done": false, "l": "장 마감 후"}, {"t": "IBM", "n": "IBM", "d": "2027-01-28", "h": "06:10", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "WFC", "n": "웰스파고", "d": "2027-01-13", "h": "20:28", "s": "pre", "pred_us": "2027-01-13", "done": false, "l": "장 시작 전"}, {"t": "GS", "n": "골드만삭스", "d": "2027-01-14", "h": "21:42", "s": "pre", "pred_us": "2027-01-14", "done": false, "l": "장 시작 전"}, {"t": "MS", "n": "모건스탠리", "d": "2027-01-14", "h": "22:33", "s": "pre", "pred_us": "2027-01-14", "done": false, "l": "장 시작 전"}, {"t": "INTC", "n": "인텔", "d": "2027-01-22", "h": "06:10", "s": "post", "pred_us": "2027-01-21", "done": false, "l": "장 마감 후"}, {"t": "QCOM", "n": "퀄컴", "d": "2027-02-04", "h": "06:00", "s": "post", "pred_us": "2027-02-03", "done": false, "l": "장 마감 후"}, {"t": "TXN", "n": "텍사스인스트루먼트", "d": "2027-01-27", "h": "06:05", "s": "post", "pred_us": "2027-01-26", "done": false, "l": "장 마감 후"}, {"t": "NOW", "n": "서비스나우", "d": "2027-01-28", "h": "06:11", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "INTU", "n": "인튜이트", "d": "2027-02-26", "h": "06:02", "s": "post", "pred_us": "2027-02-25", "done": false, "l": "장 마감 후"}, {"t": "AMAT", "n": "어플라이드머티어리얼즈", "d": "2027-02-12", "h": "06:03", "s": "post", "pred_us": "2027-02-11", "done": false, "l": "장 마감 후"}, {"t": "LRCX", "n": "램리서치", "d": "2027-01-28", "h": "06:06", "s": "post", "pred_us": "2027-01-27", "done": false, "l": "장 마감 후"}, {"t": "KLAC", "n": "KLA", "d": "2027-01-29", "h": "06:06", "s": "post", "pred_us": "2027-01-28", "done": false, "l": "장 마감 후"}, {"t": "PEP", "n": "펩시코", "d": "2027-02-03", "h": "08:12", "s": "post", "pred_us": "2027-02-02", "done": false, "l": "장 마감 후"}, {"t": "MCD", "n": "맥도날드", "d": "2027-02-11", "h": "06:02", "s": "post", "pred_us": "2027-02-10", "done": false, "l": "장 마감 후"}, {"t": "DIS", "n": "디즈니", "d": "2027-02-01", "h": "20:42", "s": "pre", "pred_us": "2027-02-01", "done": false, "l": "장 시작 전"}, {"t": "SBUX", "n": "스타벅스", "d": "2027-01-27", "h": "21:46", "s": "pre", "pred_us": "2027-01-27", "done": false, "l": "장 시작 전"}, {"t": "BA", "n": "보잉", "d": "2027-01-26", "h": "21:30", "s": "pre", "pred_us": "2027-01-26", "done": false, "l": "장 시작 전"}, {"t": "CAT", "n": "캐터필러", "d": "2027-01-28", "h": "20:31", "s": "pre", "pred_us": "2027-01-28", "done": false, "l": "장 시작 전"}, {"t": "GE", "n": "GE 에어로스페이스", "d": "2027-01-21", "h": "20:38", "s": "pre", "pred_us": "2027-01-21", "done": false, "l": "장 시작 전"}, {"t": "PFE", "n": "화이자", "d": "2027-02-02", "h": "21:01", "s": "pre", "pred_us": "2027-02-02", "done": false, "l": "장 시작 전"}, {"t": "MRK", "n": "머크", "d": "2027-02-02", "h": "20:38", "s": "pre", "pred_us": "2027-02-02", "done": false, "l": "장 시작 전"}, {"t": "TMO", "n": "써모피셔", "d": "2027-01-28", "h": "20:02", "s": "pre", "pred_us": "2027-01-28", "done": false, "l": "장 시작 전"}, {"t": "ISRG", "n": "인튜이티브서지컬", "d": "2027-01-22", "h": "06:05", "s": "post", "pred_us": "2027-01-21", "done": false, "l": "장 마감 후"}, {"t": "UBER", "n": "우버", "d": "2027-02-03", "h": "20:56", "s": "pre", "pred_us": "2027-02-03", "done": false, "l": "장 시작 전"}, {"t": "ABNB", "n": "에어비앤비", "d": "2027-02-12", "h": "06:01", "s": "post", "pred_us": "2027-02-11", "done": false, "l": "장 마감 후"}, {"t": "BKNG", "n": "부킹홀딩스", "d": "2027-02-18", "h": "06:02", "s": "post", "pred_us": "2027-02-17", "done": false, "l": "장 마감 후"}, {"t": "COIN", "n": "코인베이스", "d": "2027-02-12", "h": "06:06", "s": "post", "pred_us": "2027-02-11", "done": false, "l": "장 마감 후"}, {"t": "PYPL", "n": "페이팔", "d": "2027-02-02", "h": "21:08", "s": "pre", "pred_us": "2027-02-02", "done": false, "l": "장 시작 전"}, {"t": "ANET", "n": "아리스타", "d": "2027-02-12", "h": "06:07", "s": "post", "pred_us": "2027-02-11", "done": false, "l": "장 마감 후"}, {"t": "PANW", "n": "팔로알토", "d": "2027-02-17", "h": "06:14", "s": "post", "pred_us": "2027-02-16", "done": false, "l": "장 마감 후"}, {"t": "SNOW", "n": "스노우플레이크", "d": "2027-02-25", "h": "06:07", "s": "post", "pred_us": "2027-02-24", "done": false, "l": "장 마감 후"}, {"t": "DELL", "n": "델", "d": "2027-02-26", "h": "06:08", "s": "post", "pred_us": "2027-02-25", "done": false, "l": "장 마감 후"}, {"t": "SMCI", "n": "슈퍼마이크로", "d": "2027-02-03", "h": "06:51", "s": "post", "pred_us": "2027-02-02", "done": false, "l": "장 마감 후"}, {"t": "C", "n": "씨티그룹", "d": "2027-01-14", "h": "00:21", "s": "mid", "pred_us": "2027-01-13", "done": false, "l": "장중 공시"}, {"t": "T", "n": "AT&T", "d": "2027-01-27", "h": "20:35", "s": "pre", "pred_us": "2027-01-27", "done": false, "l": "장 시작 전"}, {"t": "VZ", "n": "버라이즌", "d": "2027-01-29", "h": "20:30", "s": "pre", "pred_us": "2027-01-29", "done": false, "l": "장 시작 전"}, {"t": "LOW", "n": "로우스", "d": "2027-02-24", "h": "22:44", "s": "pre", "pred_us": "2027-02-24", "done": false, "l": "장 시작 전"}], "stats": {"total": 101, "exact": 66, "near": 83, "week": 14, "far": 4, "near_pct": 82, "big": ["팔로알토 15일 늦게", "유나이티드헬스 14일 일찍", "마이크론 8일 늦게", "크라우드스트라이크 8일 일찍", "메타 7일 일찍", "코카콜라 7일 늦게"], "outside": ["오라클", "어도비", "브로드컴", "코스트코", "마이크론", "나이키", "마벨", "크라우드스트라이크", "엑슨모빌"]}, "made": "2026-12-31 09:39"},D=P.items,S=P.stats;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD='일월화수목금토';
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mon=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const today=new Date(),tk=key(today);
+const weeks=[...new Set(D.map(o=>key(mon(pd(o.d)))))].sort();
+const done=D.filter(o=>o.done).length;
+document.getElementById('figs').innerHTML=[
+ [D.length+'곳','달력에 들어간 대형주',''],
+ [done+'곳','이미 발표 끝남',''],
+ [S.near_pct+'%',`예상이 2일 안으로 맞은 비율 (${S.total}곳 중 ${S.near}곳)`,'hot'],
+ [S.exact+'곳','날짜가 정확히 맞은 곳','']].map(([b,s,c])=>`<div class="fig"><div class="big ${c}">${esc(b)}</div><small>${esc(s)}</small></div>`).join('');
+const wb=document.getElementById('weeks'),grid=document.getElementById('grid');
+let cur=weeks.find(w=>{const e=pd(w);e.setDate(e.getDate()+6);return key(e)>=tk})||weeks[0];
+function draw(){
+  wb.innerHTML=weeks.map(w=>{const a=pd(w),b=new Date(a);b.setDate(b.getDate()+5);return `<button type="button" data-w="${w}" aria-pressed="${w===cur}">${a.getMonth()+1}/${a.getDate()}~${b.getMonth()+1}/${b.getDate()}</button>`}).join('');
+  const s=pd(cur);let h='';
+  for(let i=0;i<6;i++){const d=new Date(s);d.setDate(d.getDate()+i);const k=key(d);
+    const items=D.filter(o=>o.d===k).sort((a,b)=>a.h.localeCompare(b.h));
+    h+=`<div class="day${k===tk?' today':''}"><h3>${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})${k===tk?' 오늘':''}</h3>`+
+      (items.length?items.map(o=>`<span class="co ${esc(o.s)}${o.done?' done':''}"><b>${esc(o.n)}</b> ${esc(o.t)}<span>${o.done?'<b class="ok">✓ 발표함</b> · ':''}${esc(o.h||'시각 미정')} · ${esc(o.l)}${o.done&&o.diff?` · 예상과 ${Math.abs(o.diff)}일 차이`:''}</span></span>`).join(''):'<p class="empty">예상 발표 없음</p>')+'</div>'}
+  grid.innerHTML=h;
+}
+wb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.w;draw();b.focus()});
+draw();
+const B=[['정확히 같은 날',S.exact],['1~2일 차이',S.near-S.exact],['3~7일 차이',S.week],['8일 넘게 차이',S.far]];
+const tot=S.total||1;
+document.getElementById('bars').innerHTML=B.map(([l,n],i)=>`<div><span>${l}</span><span class="bar"><i class="${i===0?'hot':''}" style="width:${n/tot*100}%"></i></span><span>${n}곳</span></div>`).join('');
+document.getElementById('big').textContent=S.big.length?'크게 빗나간 곳: '+S.big.join(', ')+'.':'';
+document.getElementById('outside').textContent=S.outside.length?'이 기간에 예상 발표가 없는 곳: '+S.outside.join(', ')+'.':'관심 종목은 모두 이 기간에 들어 있어요.';
+}
+</script></body></html>
