@@ -204,5 +204,9 @@
         }
       ]
     }
+  },
+  "thumbnails": {
+    "주식시장 기본 상식": "thumbs/basic.jpg",
+    "주간 어닝 일정": "thumbs/earnings.jpg"
   }
 }

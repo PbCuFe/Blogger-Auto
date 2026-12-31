@@ -158,7 +158,8 @@ def section(items):
              "모양 하나만 믿기보다 거래량과 위쪽 예전 고점, 시장 흐름을 같이 봐야 한다는 걸 알 수 있어요.</p>"]
     for it in items:
         d = it["date"]
-        head = f"{'성공사례' if it['good'] else '실패사례'} - {it['name']} {d[2:4]}년 {int(d[4:6])}월"
+        word = it.get("head") or ('성공사례' if it['good'] else '실패사례')
+        head = f"{word} - {it['name']} {d[2:4]}년 {int(d[4:6])}월"
         parts.append(f"<h3>{esc(head)}</h3>" + it["html"])
     return "".join(parts)
 
@@ -173,6 +174,17 @@ def picked_figures(key, picked):
         if not idx:
             continue
         h = idx[0]
+        if p["kind"] == "handle":
+            cand = [x for x in cup_candidates(rows, loose=True) if x[3] == h]
+            if not cand:
+                continue
+            good = p.get("role", "good") == "good"
+            title = f"{rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 {'좋은' if good else '나쁜'} 손잡이"
+            html, _ = _finish(cup_figure(rows, cand[0], title), rows, h, "손잡이 고점 돌파")
+            html += handle_reason(cup_metrics(rows, cand[0]), good)
+            out.append({"html": html, "good": good, "name": rows[h]["name"], "date": rows[h]["date"],
+                        "head": "좋은 손잡이 사례" if good else "나쁜 손잡이 사례"})
+            continue
         if p["kind"] == "cup":
             cand = [x for x in cup_candidates(rows) if x[3] == h]
             if not cand:
@@ -188,8 +200,29 @@ def picked_figures(key, picked):
     return out
 
 
+def handle_reason(m, good):
+    """손잡이 모양에 맞춘 설명. 숫자는 모두 주가에서 계산한 값이고, 원인을 단정하지 않아요."""
+    pts = [f"손잡이는 약 {m['handle_days']}거래일 동안 만들어졌고, 가장 깊을 때 약 {m['handle_depth']:.0f}% 빠졌어요.",
+           "손잡이가 " + ("컵의 위쪽 절반에서 생겼어요." if m["handle_upper"] else "컵의 아래쪽 절반까지 내려갔어요."),
+           f"손잡이 동안 하루 거래량은 그 전 50일 평균의 약 {m['handle_vol']:.1f}배였어요. "
+           + ("팔려는 사람이 줄어들며 조용히 쉬었다고 볼 수 있어요." if m["handle_vol"] < 1.0
+              else "쉬는 구간인데도 거래가 많았다는 뜻이에요. 팔려는 물량이 많았을 수 있어요.")]
+    if good:
+        pts.append(f"손잡이 고점을 뚫은 뒤 두 달 안에 가장 높을 때는 약 {m['max_gain']:.0f}%까지 올랐고, "
+                   f"40거래일 뒤에는 약 {m['result']:+.0f}%였어요.")
+        head = "좋은 손잡이로 볼 수 있는 점(차트에서 보이는 것)"
+    else:
+        pts.append(f"손잡이 고점을 뚫은 뒤 가장 높을 때도 약 {m['max_gain']:.0f}%에 그쳤고, "
+                   f"40거래일 뒤에는 약 {m['result']:+.0f}%였어요.")
+        head = "나쁜 손잡이로 볼 수 있는 점(차트에서 보이는 것)"
+    tail = "시장 전체 흐름이나 회사 소식처럼 이 그림만으로 알 수 없는 원인도 있을 수 있어요."
+    return ("<div style='border:1px solid #d0d7de;border-radius:8px;padding:10px 14px;margin:6px 0 18px;background:#f6f8fa'>"
+            f"<b>{esc(head)}</b><ul style='margin:6px 0'>" + "".join(f"<li>{esc(p)}</li>" for p in pts)
+            + f"</ul><span style='font-size:13px;color:{charts.MUTED}'>{esc(tail)}</span></div>")
+
+
 # ---------------------------------------------------------------- 컵앤핸들 후보 찾기(사람이 확인할 후보)
-def cup_candidates(rows):
+def cup_candidates(rows, loose=False):
     """대략적인 규칙으로 컵앤핸들 '후보'를 찾아요. 사람이 그림을 보고 골라야 해요.
     앞서 30% 넘게 오름 → 왼쪽 고점에서 15~35% 하락 → 7~30주 안에 고점 5% 안쪽까지 회복
     → 손잡이(1~4주, 12% 안쪽으로 살짝 빠짐, 컵 위쪽 절반) → 손잡이 고점을 거래량과 함께 돌파."""
@@ -200,7 +233,7 @@ def cup_candidates(rows):
     i = 200
     while i < n - 61:
         # i: 왼쪽 고점 후보 (앞뒤 15일 중 최고)
-        if cl[i] != max(cl[i - 15:i + 16]) or cl[i] < min(cl[i - 120:i]) * 1.3:
+        if cl[i] != max(cl[i - 15:i + 16]) or cl[i] < min(cl[i - 120:i]) * (1.25 if loose else 1.3):
             i += 1
             continue
         left = cl[i]
@@ -208,19 +241,20 @@ def cup_candidates(rows):
         for j in range(i + 35, min(n - 70, i + 150)):     # 컵 오른쪽 끝
             bottom = min(cl[i:j])
             depth = 1 - bottom / left
-            if not (0.15 <= depth <= 0.35) or cl[j] < left * 0.95 or cl[j] > left * 1.02:
+            if not (0.15 <= depth <= (0.40 if loose else 0.35)) or cl[j] < left * (0.93 if loose else 0.95) or cl[j] > left * 1.02:
                 continue
             kb = i + cl[i:j].index(bottom)
             if not (i + 10 < kb < j - 10):
                 continue
             # 손잡이: j 뒤 5~20일
-            for h in range(j + 5, j + 21):
+            # 넓게 찾기(loose): 손잡이 모양이 나빠도 후보로 둬요(나쁜 손잡이 사례용)
+            for h in range(j + 5, j + (31 if loose else 21)):
                 hlow = min(cl[j:h])
                 hhigh = max(r["h"] for r in rows[j:h])
-                if hlow < left * 0.88 or hlow < bottom + (left - bottom) / 2:
+                if not loose and (hlow < left * 0.88 or hlow < bottom + (left - bottom) / 2):
                     break
                 avgv = sum(vol[h - 50:h]) / 50 or 1
-                if cl[h] > hhigh and vol[h] >= 1.4 * avgv and _clean(rows, i - 20, h + 41):
+                if cl[h] > hhigh and vol[h] >= (1.2 if loose else 1.4) * avgv and _clean(rows, i - 20, h + 41):
                     best = (i, kb, j, h)
                     break
             if best:
@@ -295,6 +329,8 @@ def cup_metrics(rows, cand):
         "handle_depth": (1 - hlow / max(cl[j:h])) * 100,
         "handle_upper": hlow >= bottom + (left - bottom) / 2,
         "breakout_vol": vol[h] / avgv,
+        # 손잡이 동안 하루 평균 거래량 ÷ 손잡이 직전 50일 평균
+        "handle_vol": (sum(vol[j:h]) / max(1, h - j)) / (sum(vol[max(0, j - 50):j]) / max(1, min(50, j)) or 1),
         "max_gain": (max(after) / cl[h] - 1) * 100,
         "max_drop": (1 - min(after) / cl[h]) * 100,
         "fell_below_handle": min(after[:15]) < hhigh * 0.97,

@@ -156,7 +156,9 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "fixfig":
         return fix_figures(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake"):
+    if mode == "addthumb":
+        return add_thumbs(cfg, history, hist_path)
+    if mode in ("pngfig", "pngmake", "addthumb"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -288,6 +290,7 @@ def run(mode, fixture=False):
             html = render.to_html(post, material, cfg, warnings=problems or None)
             title = post.get("title") or material.get("topic_title") or material.get("company")
             labels = [str(x)[:40] for x in (post.get("labels") or [])][:5]
+        html = thumb_html(cfg, material["label"], title) + html
         if material["label"] not in labels:
             labels.insert(0, material["label"])
         if problems:
@@ -443,6 +446,36 @@ def fix_figures(cfg, history, hist_path):
 RAW_BASE = "https://raw.githubusercontent.com/PbCuFe/Blogger-Auto/main/images/"
 
 
+def thumb_html(cfg, label, title):
+    """분류별 대표 그림(사용자가 준 그림). Blogger가 첫 그림을 썸네일로 써요."""
+    path = (cfg.get("thumbnails") or {}).get(label)
+    if not path:
+        return ""
+    alt = str(title or label).replace('"', "'")
+    return (f"<div style='text-align:center;margin:0 0 16px'><img src=\"{RAW_BASE}{path}\" alt=\"{alt}\" "
+            "style=\"width:100%;max-width:640px;height:auto;border-radius:8px\"></div>\n")
+
+
+def add_thumbs(cfg, history, hist_path):
+    """이미 만들어 둔 임시저장 글 맨 위에 대표 그림을 넣어요. 공개된 글과 이미 넣은 글은 건너뛰고, 다른 내용은 그대로 둬요."""
+    token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+    blog_id = env("BLOGGER_BLOG_ID")
+    for p in history["posts"]:
+        if not p.get("blogger_id") or p.get("label") not in (cfg.get("thumbnails") or {}):
+            continue
+        post = blogger.get_post(token, blog_id, p["blogger_id"])
+        if post.get("status") == "LIVE":
+            print(f"[대표그림] 공개된 글이라 건너뜀: {post.get('title')}")
+            continue
+        html = post.get("content", "")
+        if (cfg["thumbnails"][p["label"]]) in html:
+            print(f"[대표그림] 이미 있음: {post.get('title')}")
+            continue
+        res = blogger.patch_content(token, blog_id, p["blogger_id"], thumb_html(cfg, p["label"], post.get("title")) + html)
+        print(f"[대표그림] 넣음: {post.get('title')} (상태 {res.get('status')}, 예약 {res.get('published')})")
+    return 0
+
+
 def svg_to_png(svg, path):
     """SVG 그림을 PNG 파일로 만들어요(글자는 나눔고딕으로)."""
     import cairosvg
@@ -587,7 +620,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb"):
         print(__doc__)
         sys.exit(2)
     try:
