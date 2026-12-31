@@ -197,7 +197,7 @@ class _Canvas:
         body = "".join(self.out)
         return (f"<figure style='margin:18px 0;text-align:center'>"
                 f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='100%' style='max-width:{W}px;height:auto' "
-                f"role='img' aria-label='{esc(caption)}' font-family='Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif'>{body}</svg>"
+                f"role='img' aria-label='{esc(caption)}' font-family='Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, NanumGothic, sans-serif'>{body}</svg>"
                 f"<figcaption style='font-size:13px;color:{MUTED};margin-top:6px'>{esc(caption)}"
                 f"<br>※ 이해를 돕기 위해 직접 그린 가상의 예시예요. 실제 종목의 차트가 아니에요.</figcaption></figure>")
 
@@ -445,7 +445,7 @@ def _candle_anatomy():
     candle(410, False)
     cap = "몸통은 시작한 가격과 끝난 가격, 위아래 꼬리는 그날 가장 높고 낮았던 가격을 보여 줘요"
     return (f"<figure style='margin:18px 0;text-align:center'><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} 300' "
-            f"width='100%' style='max-width:{W}px;height:auto' role='img' aria-label='{esc(cap)}' font-family='Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif'>"
+            f"width='100%' style='max-width:{W}px;height:auto' role='img' aria-label='{esc(cap)}' font-family='Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, NanumGothic, sans-serif'>"
             + "".join(o) + f"</svg><figcaption style='font-size:13px;color:{MUTED};margin-top:6px'>{esc(cap)}"
             "<br>※ 이해를 돕기 위해 직접 그린 그림이에요.</figcaption></figure>")
 

@@ -15,7 +15,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect, fixfig]
+        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect, fixfig, pngmake, pngfig]
 
 permissions:
   contents: write
@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 그림 파일 도구 준비
+        if: startsWith(github.event.inputs.mode, 'png')
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-nanum
+          pip install -q cairosvg
       - name: 글 쓰고 올리기
         timeout-minutes: 16
         env:
@@ -48,6 +53,7 @@ jobs:
           DART_KEY: ${{ secrets.DART_KEY }}
           OPEN_DART_KEY: ${{ secrets.OPEN_DART_KEY }}
           PYTHONUNBUFFERED: "1"
+          PNG_POSTS: g-c-cup-handle,g-c-handle-traits
         run: python -m blogbot.main ${{ github.event.inputs.mode || 'run' }}
       - name: 올린 기록 저장
         if: always()

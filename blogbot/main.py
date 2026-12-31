@@ -10,6 +10,8 @@
 import datetime as dt
 import json
 import os
+import re
+import time
 import sys
 
 from . import blogger, checks, gemini, render
@@ -154,6 +156,8 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "fixfig":
         return fix_figures(cfg, history, hist_path)
+    if mode in ("pngfig", "pngmake"):
+        return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
         import re
@@ -436,6 +440,95 @@ def fix_figures(cfg, history, hist_path):
     return 0
 
 
+RAW_BASE = "https://raw.githubusercontent.com/PbCuFe/Blogger-Auto/main/images/"
+
+
+def svg_to_png(svg, path):
+    """SVG 그림을 PNG 파일로 만들어요(글자는 나눔고딕으로)."""
+    import cairosvg
+    m = re.search(r"viewBox=['\"]\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)", svg)
+    w, h = (float(m.group(1)), float(m.group(2))) if m else (640.0, 380.0)
+    head_end = svg.find(">")
+    head = re.sub(r"\s(width|height|style)=['\"][^'\"]*['\"]", "", svg[:head_end])
+    head += f" width='{int(w)}' height='{int(h)}'"
+    svg = head + svg[head_end:]
+    svg = svg.replace("font-family='Malgun Gothic", "font-family='NanumGothic, Malgun Gothic")
+    if "<rect width='100%' height='100%'" not in svg:
+        svg = svg.replace(">", f"><rect width='100%' height='100%' fill='#ffffff'/>", 1)
+    cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=path, output_width=int(w) * 2, output_height=int(h) * 2)
+
+
+def png_figures(cfg, history, hist_path, patch=True):
+    """글 속 data 주소 그림을 인터넷 주소가 있는 PNG 파일로 바꿔요. Blogger가 썸네일로 쓸 수 있게요.
+    글의 다른 부분(사용자가 고친 문장, 예약 상태)은 그대로 둬요."""
+    import base64, hashlib, subprocess
+    only = [x for x in os.environ.get("PNG_POSTS", "").split(",") if x.strip()]
+    token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+    blog_id = env("BLOGGER_BLOG_ID")
+    img_dir = os.path.join(BASE, "images")
+    os.makedirs(img_dir, exist_ok=True)
+    pat = re.compile(r"data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)")
+    jobs = []
+    for p in history["posts"]:
+        if not p.get("blogger_id") or (only and p["id"].split(":", 1)[-1] not in only):
+            continue
+        post = blogger.get_post(token, blog_id, p["blogger_id"])
+        if post.get("status") == "LIVE":
+            print(f"[PNG] 이미 공개된 글이라 건드리지 않아요: {post.get('title')}")
+            continue
+        html = post.get("content", "")
+        names = {}
+        for b64 in dict.fromkeys(pat.findall(html)):
+            svg = base64.b64decode(b64).decode("utf-8")
+            name = hashlib.sha1(svg.encode("utf-8")).hexdigest()[:16] + ".png"
+            path = os.path.join(img_dir, name)
+            if not os.path.exists(path):
+                svg_to_png(svg, path)
+            names[b64] = name
+        if names:
+            jobs.append((p, post, html, names))
+            print(f"[PNG] {post.get('title')} ({post.get('status')}): 그림 {len(names)}개 파일로 만듦")
+    if not jobs:
+        print("[PNG] 바꿀 그림이 없어요")
+        return 0
+    # 파일을 먼저 저장소에 올려야 주소가 열려요
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    subprocess.run(["git", "add", "images"], check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "글 그림 PNG 파일"], check=False)
+    for _ in range(3):
+        if subprocess.run(["git", "pull", "--rebase", "-q"]).returncode == 0 and subprocess.run(["git", "push", "-q"]).returncode == 0:
+            break
+        time.sleep(5)
+    else:
+        print("[PNG] 그림 파일을 저장소에 못 올려서 글은 안 바꿨어요")
+        return 1
+    if not patch:
+        for _, post, _, names in jobs:
+            print(f"[PNG] 만든 파일({post.get('title')}): " + ", ".join(names.values()))
+        return 0
+    from . import http as _http
+    for p, post, html, names in jobs:
+        url0 = RAW_BASE + next(iter(names.values()))
+        for i in range(12):
+            try:
+                _http.request("GET", url0)
+                break
+            except Exception:
+                time.sleep(10)
+        new = html
+        for b64, name in names.items():
+            new = new.replace("data:image/svg+xml;base64," + b64, RAW_BASE + name)
+        res = blogger.patch_content(token, blog_id, p["blogger_id"], new)
+        got = res.get("content") or ""
+        print(f"[PNG] {post.get('title')}: 상태 {post.get('status')}→{res.get('status')}, "
+              f"주소 그림 {got.count(RAW_BASE)}, 남은 data 그림 {got.count('data:image/svg+xml')}, "
+              f"예약 시각 {res.get('published')}")
+        p["figure_png"] = got.count(RAW_BASE)
+    save_json(hist_path, history)
+    return 0
+
+
 def check(cfg):
     ok = True
     try:
@@ -494,7 +587,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake"):
         print(__doc__)
         sys.exit(2)
     try:
