@@ -73,7 +73,8 @@
       "blogger_id": "4028523763205013289",
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "figure": true,
-      "real_cases": true
+      "real_cases": true,
+      "figure_png": 3
     },
     {
       "id": "guide:g-c-handle-traits",
@@ -88,7 +89,8 @@
       "style": "case",
       "status": "draft",
       "blogger_id": "8676793355545662327",
-      "url": "https://stock-market-lighthouse.blogspot.com/"
+      "url": "https://stock-market-lighthouse.blogspot.com/",
+      "figure_png": 1
     }
   ]
 }
