@@ -91,6 +91,20 @@
       "blogger_id": "8676793355545662327",
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "figure_png": 3
+    },
+    {
+      "id": "weekly:2027-01-04",
+      "type": "weekly",
+      "title": "다음 주(1월 4일~1월 8일) 미국 주요 기업 실적 발표 예상 일정",
+      "kst_date": "2027-01-01",
+      "model": "none",
+      "problems": [],
+      "label": "주간 어닝 일정",
+      "slot": "2027-01-02:주간 어닝 일정",
+      "for_date": "2027-01-02",
+      "status": "draft",
+      "blogger_id": "8086131902644975958",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
