@@ -53,7 +53,7 @@ jobs:
           DART_KEY: ${{ secrets.DART_KEY }}
           OPEN_DART_KEY: ${{ secrets.OPEN_DART_KEY }}
           PYTHONUNBUFFERED: "1"
-          PNG_POSTS: g-c-cup-handle,g-c-handle-traits
+          PNG_POSTS: ""
           DUMP_POSTS: weekly:2027-01-04
         run: python -m blogbot.main ${{ github.event.inputs.mode || 'run' }}
       - name: 올린 기록 저장

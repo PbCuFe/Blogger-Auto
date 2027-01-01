@@ -102,9 +102,10 @@
       "label": "주간 어닝 일정",
       "slot": "2027-01-02:주간 어닝 일정",
       "for_date": "2027-01-02",
-      "status": "draft",
+      "status": "withdrawn",
       "blogger_id": "8086131902644975958",
-      "url": "https://stock-market-lighthouse.blogspot.com/"
+      "url": "https://stock-market-lighthouse.blogspot.com/",
+      "note": "2027-01-01 검수: 3곳 모두 실적 전 다른 2.02 공시를 잘못 잡음(실제 주에 발표 없음). 게시하지 않음."
     }
   ]
 }
