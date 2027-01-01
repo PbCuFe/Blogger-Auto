@@ -156,6 +156,26 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "fixfig":
         return fix_figures(cfg, history, hist_path)
+    if mode == "weeklytest":
+        # 주간 어닝 예상을 글 없이 기록에만 보여 줘요(몇 주 치)
+        from .sources import sec_earnings
+        wl = cfg["earnings"]["watchlist"]
+        for k in range(4):
+            fake_now = dt.datetime(2027, 1, 1, 9, 0, tzinfo=KST) + dt.timedelta(days=7 * k)
+            week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), fake_now)
+            print(f"[시험] {week[0]}~{week[-1]}: {len(items)}곳")
+            for it in items:
+                kd, desc = sec_weekly.kst_slot(it["us_date"], it["session"])
+                r = it["rows"][0] if it["rows"] else None
+                print(f"   {it['ticker']} 미국 {it['us_date']} → 한국 {kd} {desc} / 작년 {it['last_date']} {it['last_kst']} / "
+                      f"최근분기 {r['end'] if r else '-'} 매출 {r['revenue'] if r else '-'} EPS {r['eps'] if r else '-'} (분기 {len(it['rows'])}개)")
+        sec = sec_earnings.Sec(env("SEC_CONTACT_EMAIL"))
+        tmap = sec_earnings._ticker_map(sec)
+        for t in ("TSLA", "ABBV", "GS", "NVDA", "JPM"):
+            cik = tmap[t][0]
+            rows = sec_weekly.past_quarters(sec.get_json(sec_weekly.FACTS.format(cik=cik)))
+            print(f"[실적] {t}: " + "; ".join(f"{r['end']} 매출 {r['revenue']/1e8:,.1f}억{'*' if r['revenue_derived'] else ''} EPS {r['eps']}" for r in rows))
+        return 0
     if mode == "dump":
         # 글 내용을 기록에 보여 줘요(글은 안 바꿔요). DUMP_POSTS에 글 id 끝부분(예: 2027-01-04)
         token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
@@ -170,7 +190,7 @@ def run(mode, fixture=False):
         return 0
     if mode == "addthumb":
         return add_thumbs(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake", "addthumb", "dump"):
+    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -632,7 +652,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest"):
         print(__doc__)
         sys.exit(2)
     try:

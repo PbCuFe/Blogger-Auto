@@ -15,7 +15,7 @@ FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 KST = dt.timezone(dt.timedelta(hours=9))
 WEEKDAY_KO = "월화수목금토일"
 REV_TAGS = ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet",
-            "RevenueFromContractWithCustomerIncludingAssessedTax"]
+            "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenuesNetOfInterestExpense"]
 EPS_TAG = "EarningsPerShareDiluted"
 
 
@@ -91,6 +91,18 @@ def session_of(et_time):
     return "mid"
 
 
+def dedupe(filings, gap_days=45):
+    """한 분기(45일 안)에 항목 2.02 공시가 여러 개면 나중 것만 남겨요.
+    실적 전에 내는 인도량·잠정 수치·부문 재분류 공시를 실제 실적 발표로 잘못 보지 않게요."""
+    out = []
+    for f in sorted(filings, key=lambda x: x["date"]):
+        if out and (f["date"] - out[-1]["date"]).days < gap_days:
+            out[-1] = f
+            continue
+        out.append(f)
+    return out
+
+
 def predict(filings, week_days, min_gap_days=45):
     """작년 같은 분기 발표일 + 364일이 다음 주에 들어오면 (작년 공시, 예상 미국 날짜)."""
     monday = week_days[0]
@@ -154,11 +166,14 @@ def _annuals(entries):
 def past_quarters(facts, n=4):
     """최근 분기 매출(달러)과 희석 EPS. 4분기 매출은 연간에서 1~3분기를 빼서 구해요."""
     g = facts.get("facts", {}).get("us-gaap", {})
-    rev_entries = []
+    # 회사마다 쓰는 매출 항목이 달라요(은행은 Revenues 등). 가장 최근 분기까지 있는 항목을 골라요.
+    rev_entries, best_end = [], None
     for tag in REV_TAGS:
-        rev_entries = g.get(tag, {}).get("units", {}).get("USD", [])
-        if rev_entries:
-            break
+        ent = g.get(tag, {}).get("units", {}).get("USD", [])
+        q = _quarters(ent)
+        last = max(q) if q else None
+        if last and (best_end is None or last > best_end):
+            rev_entries, best_end = ent, last
     eps_entries = g.get(EPS_TAG, {}).get("units", {}).get("USD/shares", [])
     rq, ra = _quarters(rev_entries), _annuals(rev_entries)
     derived = set()
@@ -167,7 +182,8 @@ def past_quarters(facts, n=4):
             continue
         inside = [v for k, v in rq.items() if v["_start"] >= ann["_start"] and k <= end]
         if len(inside) == 3:
-            rq[end] = {"val": ann["val"] - sum(v["val"] for v in inside), "_end": end}
+            rq[end] = {"val": ann["val"] - sum(v["val"] for v in inside), "_end": end,
+                       "_start": max(v["_end"] for v in inside) + dt.timedelta(days=1)}
             derived.add(end)
     eq = _quarters(eps_entries)
     rows = []
@@ -196,7 +212,7 @@ def find_week(cfg, contact_email, now_kst):
         except Exception as e:
             print(f"[주간] {t} 공시 목록 실패: {e}")
             continue
-        p = predict(earnings_filings(sub), week)
+        p = predict(dedupe(earnings_filings(sub)), week)
         if not p:
             continue
         last, us_date = p
