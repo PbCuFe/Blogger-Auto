@@ -57,10 +57,11 @@
     "url": "https://stock-market-lighthouse.pages.dev"
   },
   "weekly_earnings": {
-    "설명": "3번 분류. 금요일에 다음 날(토) 올릴 '다음 주 실적 발표 예상 일정'을 만들어요. 예상 기업이 한 곳도 없으면 차트 글로 대신해요.",
+    "설명": "3번 분류. 금요일에 다음 날(토) 올릴 '다음 주 실적 발표 예상 일정'을 만들어요. 예상 기업이 한 곳도 없으면 차트 글로 대신해요. 대상: S&P 500 전체(사용자 말 2027-01-01).",
     "enabled": true,
     "label": "주간 어닝 일정",
-    "min_companies": 1
+    "min_companies": 1,
+    "watchlist_file": "topics/sp500.json"
   },
   "earnings": {
     "enabled": false,

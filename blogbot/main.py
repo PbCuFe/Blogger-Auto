@@ -184,8 +184,8 @@ def run(mode, fixture=False):
     if mode == "weeklytest":
         # 주간 어닝 예상을 글 없이 기록에만 보여 줘요(몇 주 치)
         from .sources import sec_earnings
-        wl = cfg["earnings"]["watchlist"]
-        for k in range(4):
+        wl = weekly_watchlist(cfg)
+        for k in range(int(os.environ.get("TEST_WEEKS", "1"))):
             fake_now = dt.datetime(2027, 1, 1, 9, 0, tzinfo=KST) + dt.timedelta(days=7 * k)
             week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), fake_now)
             print(f"[시험] {week[0]}~{week[-1]}: {len(items)}곳")
@@ -304,7 +304,7 @@ def run(mode, fixture=False):
             week_id = "weekly:" + sec_weekly.target_week(for_dt)[0].isoformat()
             if wcfg.get("enabled") and not fixture and week_id not in taken:
                 try:
-                    wl = wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
+                    wl = weekly_watchlist(cfg)
                     week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), for_dt)
                     if len(items) >= max(1, wcfg.get("min_companies", 1)):
                         title, html = sec_weekly.build_post(week, items, cfg)
@@ -501,6 +501,13 @@ def fix_figures(cfg, history, hist_path):
 
 
 RAW_BASE = "https://raw.githubusercontent.com/PbCuFe/Blogger-Auto/main/images/"
+
+
+def weekly_watchlist(cfg):
+    wcfg = cfg.get("weekly_earnings", {})
+    if wcfg.get("watchlist_file"):
+        return load_json(os.path.join(BASE, wcfg["watchlist_file"]))["tickers"]
+    return wcfg.get("watchlist") or cfg["earnings"]["watchlist"]
 
 
 def thumb_html(cfg, label, title):
