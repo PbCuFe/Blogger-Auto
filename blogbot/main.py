@@ -156,9 +156,21 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "fixfig":
         return fix_figures(cfg, history, hist_path)
+    if mode == "dump":
+        # 글 내용을 기록에 보여 줘요(글은 안 바꿔요). DUMP_POSTS에 글 id 끝부분(예: 2027-01-04)
+        token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+        want = [x for x in os.environ.get("DUMP_POSTS", "").split(",") if x]
+        for p in history["posts"]:
+            if p.get("blogger_id") and any(p["id"].endswith(w) for w in want):
+                post = blogger.get_post(token, env("BLOGGER_BLOG_ID"), p["blogger_id"])
+                print(f"[내용] {post.get('title')} 상태 {post.get('status')} 예약 {post.get('published')} 라벨 {post.get('labels')}")
+                html = post.get("content", "")
+                for k in range(0, len(html), 3000):
+                    print("[HTML] " + html[k:k + 3000].replace("\n", " "))
+        return 0
     if mode == "addthumb":
         return add_thumbs(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake", "addthumb"):
+    if mode in ("pngfig", "pngmake", "addthumb", "dump"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -620,7 +632,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump"):
         print(__doc__)
         sys.exit(2)
     try:
