@@ -156,6 +156,31 @@ def run(mode, fixture=False):
         return add_figures(cfg, history, hist_path)
     if mode == "fixfig":
         return fix_figures(cfg, history, hist_path)
+    if mode == "textfix":
+        # state/textfix.json: {"글 id 끝부분": [["바꿀 글", "새 글"], ...]} — 정확히 한 번 나오는 것만 바꿔요
+        fixes = load_json(os.path.join(BASE, "state", "textfix.json"), {})
+        token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+        for p in history["posts"]:
+            pairs = next((v for k, v in fixes.items() if p["id"].endswith(k)), None)
+            if not pairs or not p.get("blogger_id"):
+                continue
+            post = blogger.get_post(token, env("BLOGGER_BLOG_ID"), p["blogger_id"])
+            if post.get("status") == "LIVE":
+                print(f"[문장] 공개된 글이라 건너뜀: {post.get('title')}")
+                continue
+            html = post.get("content", "")
+            done = 0
+            for old, new in pairs:
+                c = html.count(old)
+                if c == 1:
+                    html = html.replace(old, new)
+                    done += 1
+                else:
+                    print(f"[문장] {c}번 나와서 건너뜀: {old[:40]}")
+            if done:
+                res = blogger.patch_content(token, env("BLOGGER_BLOG_ID"), p["blogger_id"], html)
+                print(f"[문장] {post.get('title')}: {done}곳 고침 (상태 {res.get('status')})")
+        return 0
     if mode == "weeklytest":
         # 주간 어닝 예상을 글 없이 기록에만 보여 줘요(몇 주 치)
         from .sources import sec_earnings
@@ -190,7 +215,7 @@ def run(mode, fixture=False):
         return 0
     if mode == "addthumb":
         return add_thumbs(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest"):
+    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -652,7 +677,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix"):
         print(__doc__)
         sys.exit(2)
     try:
