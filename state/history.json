@@ -123,6 +123,20 @@
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "figure_png": 1,
       "note": "사용자 요청으로 1/2 어닝 글 대신 다음 차트 날(1/7)로 미룸"
+    },
+    {
+      "id": "weekly:2027-01-04",
+      "type": "weekly",
+      "title": "다음 주(1월 4일~1월 8일) 미국 S&P 500 기업 실적 발표 일정",
+      "kst_date": "2027-01-01",
+      "model": "none",
+      "problems": [],
+      "label": "주간 어닝 일정",
+      "slot": "2027-01-02:주간 어닝 일정",
+      "for_date": "2027-01-02",
+      "status": "draft",
+      "blogger_id": "1822000630169163103",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
