@@ -106,6 +106,21 @@
       "blogger_id": "8086131902644975958",
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "note": "2027-01-01 검수: 3곳 모두 실적 전 다른 2.02 공시를 잘못 잡음(실제 주에 발표 없음). 게시하지 않음."
+    },
+    {
+      "id": "guide:g-c-deep-cup",
+      "type": "guide",
+      "title": "깊은 컵 패턴의 오해와 진실, 너무 깊게 빠지면 왜 위험할까",
+      "kst_date": "2027-01-01",
+      "model": "gemini-flash-lite-latest",
+      "problems": [],
+      "label": "쉽게 이해하는 차트",
+      "slot": "2027-01-02:주간 어닝 일정",
+      "for_date": "2027-01-02",
+      "style": "myth",
+      "status": "draft",
+      "blogger_id": "2899550217011378566",
+      "url": "https://stock-market-lighthouse.blogspot.com/"
     }
   ]
 }
