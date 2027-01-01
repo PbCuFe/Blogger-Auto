@@ -54,7 +54,7 @@ jobs:
           OPEN_DART_KEY: ${{ secrets.OPEN_DART_KEY }}
           PYTHONUNBUFFERED: "1"
           PNG_POSTS: ""
-          DUMP_POSTS: g-c-deep-cup
+          DUMP_POSTS: weekly:2027-01-04
         run: python -m blogbot.main ${{ github.event.inputs.mode || 'run' }}
       - name: 올린 기록 저장
         if: always()

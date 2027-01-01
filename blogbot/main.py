@@ -305,7 +305,8 @@ def run(mode, fixture=False):
             if wcfg.get("enabled") and not fixture and week_id not in taken:
                 try:
                     wl = weekly_watchlist(cfg)
-                    week, items = sec_weekly.find_week({"watchlist": wl}, env("SEC_CONTACT_EMAIL"), for_dt)
+                    week, items = sec_weekly.find_week({"watchlist": wl, "confirmed": wcfg.get("confirmed") or {}},
+                                                       env("SEC_CONTACT_EMAIL"), for_dt)
                     if len(items) >= max(1, wcfg.get("min_companies", 1)):
                         title, html = sec_weekly.build_post(week, items, cfg)
                         m = {"id": week_id, "type": "weekly", "label": sl["label"],

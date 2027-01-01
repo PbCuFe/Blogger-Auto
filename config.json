@@ -61,7 +61,16 @@
     "enabled": true,
     "label": "주간 어닝 일정",
     "min_companies": 1,
-    "watchlist_file": "topics/sp500.json"
+    "watchlist_file": "topics/sp500.json",
+    "confirmed": {
+      "STZ": {
+        "us_date": "2027-01-06",
+        "session": "post",
+        "call_kst": "1월 7일(목) 밤 10시",
+        "note": "회사 발표 2026-12-10"
+      }
+    },
+    "confirmed_설명": "회사가 직접 발표한 실적 날짜(미국 날짜, session pre/post). 스레드가 회사 IR 발표를 확인하고 넣어요."
   },
   "earnings": {
     "enabled": false,

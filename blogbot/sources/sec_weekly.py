@@ -174,7 +174,11 @@ def past_quarters(facts, n=4):
         last = max(q) if q else None
         if last and (best_end is None or last > best_end):
             rev_entries, best_end = ent, last
-    eps_entries = g.get(EPS_TAG, {}).get("units", {}).get("USD/shares", [])
+    eps_entries = []
+    for tag in (EPS_TAG, "EarningsPerShareBasicAndDiluted", "IncomeLossFromContinuingOperationsPerDilutedShare"):
+        eps_entries = g.get(tag, {}).get("units", {}).get("USD/shares", [])
+        if _quarters(eps_entries):
+            break
     rq, ra = _quarters(rev_entries), _annuals(rev_entries)
     derived = set()
     for end, ann in ra.items():
@@ -212,12 +216,22 @@ def find_week(cfg, contact_email, now_kst):
         except Exception as e:
             print(f"[주간] {t} 공시 목록 실패: {e}")
             continue
-        p = predict(dedupe(earnings_filings(sub)), week)
-        if not p:
+        fl = dedupe(earnings_filings(sub))
+        p = predict(fl, week)
+        conf = (cfg.get("confirmed") or {}).get(t)
+        if conf:
+            # 회사가 직접 발표한 날짜가 있으면 그걸 써요(예상보다 우선)
+            us_date = dt.date.fromisoformat(conf["us_date"])
+            if us_date not in week:
+                continue
+            last = p[0] if p else next((f for f in sorted(fl, key=lambda x: x["date"], reverse=True)
+                                        if 330 <= (us_date - f["date"]).days <= 400), None)
+        elif p:
+            last, us_date = p
+        else:
             continue
-        last, us_date = p
-        et = accepted_from_headers(sec, cik, last["accession"])
-        sess = session_of(et)
+        et = accepted_from_headers(sec, cik, last["accession"]) if last else None
+        sess = conf["session"] if conf else session_of(et)
         try:
             rows = past_quarters(sec.get_json(FACTS.format(cik=cik)))
         except Exception as e:
@@ -226,9 +240,13 @@ def find_week(cfg, contact_email, now_kst):
         items.append({
             "ticker": t, "company": sub.get("name") or name, "cik": cik,
             "us_date": us_date, "session": sess,
-            "last_date": last["date"],
+            "last_date": last["date"] if last else None,
             "last_kst": et.astimezone(KST) if et else None,
-            "last_url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{last['accession'].replace('-', '')}/{last['accession']}-index.htm",
+            "last_url": (f"https://www.sec.gov/Archives/edgar/data/{cik}/{last['accession'].replace('-', '')}/{last['accession']}-index.htm"
+                         if last else None),
+            "confirmed": bool(conf),
+            "confirmed_note": (conf or {}).get("note", ""),
+            "call_kst": (conf or {}).get("call_kst", ""),
             "rows": rows,
         })
     return week, items
@@ -252,7 +270,9 @@ def _eps(v):
 
 def build_post(week, items, cfg):
     monday, friday = week[0], week[-1]
-    title = f"다음 주({monday.month}월 {monday.day}일~{friday.month}월 {friday.day}일) 미국 주요 기업 실적 발표 예상 일정"
+    allc = items and all(it.get("confirmed") for it in items)
+    title = (f"다음 주({monday.month}월 {monday.day}일~{friday.month}월 {friday.day}일) 미국 S&P 500 기업 실적 발표 "
+             + ("일정" if allc else "예상 일정"))
     for it in items:
         it["kst_date"], it["kst_desc"] = kst_slot(it["us_date"], it["session"])
         it["anchor"] = "e-" + it["ticker"].lower().replace(".", "-")
@@ -261,21 +281,26 @@ def build_post(week, items, cfg):
     td = "padding:6px;border:1px solid #d0d7de;vertical-align:top;font-size:14px"
     cells = []
     for d in days:
-        names = [f"<a href='#{it['anchor']}'>{esc(it['ticker'])}</a><br><span style='font-size:12px;color:#57606a'>{esc(it['kst_desc'])}</span>"
+        names = [f"<a href='#{it['anchor']}'>{esc(it['ticker'])}</a><br><span style='font-size:12px;color:#57606a'>{esc(it['kst_desc'])}"
+                 f" · {'확정' if it.get('confirmed') else '예상'}</span>"
                  for it in items if it["kst_date"] == d]
         cells.append(f"<td style='{td}'>" + ("<br>".join(names) or "-") + "</td>")
     head = "".join(f"<th style='{td};background:#f6f8fa'>{_d(d)}</th>" for d in days)
     parts = [
-        f"<p><b>다음 주 실적을 발표할 것으로 예상되는 미국 대형주 {len(items)}곳을 한국시간 기준 달력으로 정리했어요.</b> "
+        f"<p><b>다음 주 실적을 발표하는 미국 S&P 500 기업 {len(items)}곳을 한국시간 기준 달력으로 정리했어요.</b> "
         "회사 이름을 누르면 지난 실적으로 바로 내려가요.</p>",
-        "<p style='font-size:13px;color:#57606a'>예상일은 각 회사가 작년 같은 분기에 실적을 낸 날을 바탕으로 계산했어요. "
-        "회사가 확정해 발표한 날짜와 다를 수 있으니, 확정 일정은 각 회사 IR 공지에서 확인하세요.</p>",
+        "<p style='font-size:13px;color:#57606a'>'확정'은 회사가 직접 발표한 날짜예요. '예상'은 회사가 작년 같은 분기에 실적을 낸 날을 바탕으로 계산한 날짜라서 "
+        "실제와 다를 수 있으니, 각 회사 IR 공지에서 꼭 확인하세요.</p>",
         "<div style='overflow-x:auto'><table style='border-collapse:collapse;width:100%;min-width:560px'>"
         f"<tr>{head}</tr><tr>{''.join(cells)}</tr></table></div>",
         "<h2>기업별 지난 실적</h2>",
     ]
     for it in items:
         last_kst = it["last_kst"].strftime("%Y년 %m월 %d일 %H:%M") if it["last_kst"] else "알 수 없음"
+        kind = "발표 일정(회사 확정)" if it.get("confirmed") else "예상 발표"
+        call = f"<br>실적 설명회(컨퍼런스콜): 한국시간 {esc(it['call_kst'])}" if it.get("call_kst") else ""
+        last_line = (f"<br>작년 같은 분기: 한국시간 {esc(last_kst)} 공시 (<a href='{esc(it['last_url'])}' rel='nofollow'>SEC 원문</a>)"
+                     if it.get("last_url") else "")
         rows = "".join(
             f"<tr><td style='{td}'>{r['end'].year}년 {r['end'].month}월 끝난 분기</td>"
             f"<td style='{td}'>{_money(r['revenue'])}{' *' if r['revenue_derived'] else ''}</td>"
@@ -283,19 +308,21 @@ def build_post(week, items, cfg):
         table = ("<table style='border-collapse:collapse;width:100%'>"
                  f"<tr><th style='{td}'>분기</th><th style='{td}'>매출</th><th style='{td}'>희석 EPS</th></tr>{rows}</table>"
                  if rows else "<p>지난 분기 숫자를 SEC 자료에서 찾지 못했어요.</p>")
-        note = ("<p style='font-size:12px;color:#57606a'>* 표시는 연간 매출에서 1~3분기를 빼서 구한 4분기 매출이에요. "
-                "4분기 EPS는 연간 보고서에 따로 나오지 않는 경우가 많아 비워 두었어요.</p>"
-                if any(r["revenue_derived"] or r["eps"] is None for r in it["rows"]) else "")
+        notes = []
+        if any(r["revenue_derived"] for r in it["rows"]):
+            notes.append("* 표시는 연간 매출에서 나머지 세 분기를 빼서 구한 분기 매출이에요.")
+        if any(r["eps"] is None for r in it["rows"]):
+            notes.append("EPS가 '-'인 칸은 SEC 자료에서 그 분기 희석 EPS를 따로 찾지 못한 곳이에요.")
+        note = f"<p style='font-size:12px;color:#57606a'>{' '.join(notes)}</p>" if notes else ""
         parts.append(
             f"<h3 id='{it['anchor']}'>{esc(it['ticker'])} · {esc(it['company'])}</h3>"
-            f"<p>예상 발표: <b>한국시간 {_d(it['kst_date'])} {esc(it['kst_desc'])}</b><br>"
-            f"작년 같은 분기: 한국시간 {esc(last_kst)} 공시 (<a href='{esc(it['last_url'])}' rel='nofollow'>SEC 원문</a>)</p>"
+            f"<p>{kind}: <b>한국시간 {_d(it['kst_date'])} {esc(it['kst_desc'])}</b>{call}{last_line}</p>"
             + table + note)
     site = cfg.get("site_link") or {}
     if site.get("url"):
         parts.append(f"<p>미국장 시간·휴장일·환율은 <a href='{esc(site['url'])}'>{esc(site.get('name') or site['url'])}</a>에서 한국시간으로 볼 수 있어요.</p>")
     parts.append("<hr><p style='font-size:13px;color:#57606a'>자료: 미국 SEC EDGAR 공시(8-K 항목 2.02, XBRL 재무 자료). "
-                 "숫자는 회사가 SEC에 낸 자료를 프로그램이 그대로 옮겼고, 예상일은 프로그램이 계산했어요. "
+                 "숫자는 회사가 SEC에 낸 자료를 프로그램이 그대로 옮겼고, 확정일은 각 회사 발표를, 예상일은 프로그램 계산을 따랐어요. "
                  "애널리스트 예상치와 주가 흐름은 공개 블로그에 쓸 수 있는 무료 자료가 없어 넣지 않았어요. "
                  "정보 제공용이며 투자 권유가 아닙니다.</p>")
     return title, "\n".join(parts)
