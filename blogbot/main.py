@@ -189,11 +189,12 @@ def run(mode, fixture=False):
         lm = sec_weekly.listed_map(sec)
         listed = sorted(lm[c][0] for c in ciks if c in lm)
         print(f"[EFTS] 작년 같은 주 2.02 공시 회사 {len(ciks)}곳, 그중 상장 {len(listed)}곳: {' '.join(listed)}")
-        week2, items = sec_weekly.find_week({"watchlist": listed, "confirmed": cfg["weekly_earnings"].get("confirmed") or {}},
+        week2, items = sec_weekly.find_week({"watchlist": sorted(set(listed) | set(weekly_watchlist(cfg))), "confirmed": cfg["weekly_earnings"].get("confirmed") or {}},
                                             env("SEC_CONTACT_EMAIL"), dt.datetime(2027, 1, 1, 9, 0, tzinfo=KST))
         for it in items:
             kd, desc = sec_weekly.kst_slot(it["us_date"], it["session"])
-            print(f"   {it['ticker']} {it['company']} 미국 {it['us_date']} → {kd} {desc} 확정 {it.get('confirmed')} 분기 {len(it['rows'])}")
+            r = it["rows"][0] if it["rows"] else None
+            print(f"   {it['ticker']} {it['company']} 최근분기 {r['end'] if r else '-'} 미국 {it['us_date']} → {kd} {desc} 확정 {it.get('confirmed')} 분기 {len(it['rows'])}")
         return 0
     if mode == "weeklytest":
         # 주간 어닝 예상을 글 없이 기록에만 보여 줘요(몇 주 치)
@@ -319,6 +320,8 @@ def run(mode, fixture=False):
             if wcfg.get("enabled") and not fixture and week_id not in taken:
                 try:
                     wl = weekly_watchlist(cfg)
+                    if wcfg.get("include_sec_listed"):
+                        wl = wl + sec_extra_tickers(for_dt)
                     week, items = sec_weekly.find_week({"watchlist": wl, "confirmed": wcfg.get("confirmed") or {}},
                                                        env("SEC_CONTACT_EMAIL"), for_dt)
                     if len(items) >= max(1, wcfg.get("min_companies", 1)):
@@ -516,6 +519,20 @@ def fix_figures(cfg, history, hist_path):
 
 
 RAW_BASE = "https://raw.githubusercontent.com/PbCuFe/Blogger-Auto/main/images/"
+
+
+def sec_extra_tickers(for_dt):
+    """작년 같은 주에 실적 공시(항목 2.02)를 낸 상장사(S&P 500 밖 포함)."""
+    from .sources import sec_earnings
+    try:
+        sec = sec_earnings.Sec(env("SEC_CONTACT_EMAIL"))
+        week = sec_weekly.target_week(for_dt)
+        ciks = sec_weekly.last_year_reporters(sec, week)
+        lm = sec_weekly.listed_map(sec)
+        return sorted({lm[c][0] for c in ciks if c in lm})
+    except Exception as e:
+        print(f"[주간] S&P 500 밖 회사 찾기 실패(S&P 500만 써요): {e}")
+        return []
 
 
 def weekly_watchlist(cfg):

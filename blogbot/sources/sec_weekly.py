@@ -201,6 +201,37 @@ def past_quarters(facts, n=4):
     return rows
 
 
+def period_ends(facts):
+    """회사가 SEC에 낸 분기·연간 숫자의 기간 끝 날짜들(회사마다 회계 분기가 달라요)."""
+    g = facts.get("facts", {}).get("us-gaap", {})
+    ends = set()
+    for tag in ["NetIncomeLoss", EPS_TAG] + REV_TAGS:
+        for unit in g.get(tag, {}).get("units", {}).values():
+            for e in unit:
+                try:
+                    s_, en = dt.date.fromisoformat(e["start"]), dt.date.fromisoformat(e["end"])
+                except (KeyError, ValueError):
+                    continue
+                if 80 <= (en - s_).days <= 100 or 350 <= (en - s_).days <= 380:
+                    ends.add(en)
+    if ends:
+        last = max(ends)
+        ends |= {last + dt.timedelta(days=91 * k) for k in (1, 2, 3)}
+    return sorted(ends)
+
+
+def dedupe_by_quarter(filings, ends):
+    """같은 분기를 다룬 항목 2.02 공시가 여러 개면 나중 것만 남겨요.
+    (예: 1월 초 잠정 실적·사업 현황 발표 뒤 2~3월에 정식 실적 발표를 하는 회사)"""
+    def covered(d):
+        prev = [e for e in ends if e <= d - dt.timedelta(days=3)]
+        return prev[-1] if prev else None
+    best = {}
+    for f in sorted(filings, key=lambda x: x["date"]):
+        best[covered(f["date"])] = f
+    return dedupe(list(best.values()))
+
+
 def find_week(cfg, contact_email, now_kst):
     week = target_week(now_kst)
     sec = Sec(contact_email)
@@ -230,12 +261,24 @@ def find_week(cfg, contact_email, now_kst):
             last, us_date = p
         else:
             continue
+        try:
+            facts = sec.get_json(FACTS.format(cik=cik))
+        except Exception as e:
+            print(f"[주간] {t} 실적 자료 실패: {e}")
+            facts = {}
+        if not conf:
+            ends = period_ends(facts)
+            p2 = predict(dedupe_by_quarter(fl, ends), week) if ends else None
+            if not p2:
+                print(f"[주간] {t}: 작년 이맘때 공시는 잠정 발표로 보여 뺐어요")
+                continue
+            last, us_date = p2
         et = accepted_from_headers(sec, cik, last["accession"]) if last else None
         sess = conf["session"] if conf else session_of(et)
         try:
-            rows = past_quarters(sec.get_json(FACTS.format(cik=cik)))
+            rows = past_quarters(facts) if facts else []
         except Exception as e:
-            print(f"[주간] {t} 실적 자료 실패: {e}")
+            print(f"[주간] {t} 실적 정리 실패: {e}")
             rows = []
         items.append({
             "ticker": t, "company": sub.get("name") or name, "cik": cik,
