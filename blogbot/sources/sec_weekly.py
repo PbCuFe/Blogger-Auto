@@ -252,6 +252,41 @@ def find_week(cfg, contact_email, now_kst):
     return week, items
 
 
+EFTS = "https://efts.sec.gov/LATEST/search-index"
+EXCH_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
+
+
+def listed_map(sec):
+    """SEC에 등록된 상장사(뉴욕증권거래소·나스닥) 티커 목록: cik → (티커, 이름, 거래소)."""
+    d = sec.get_json(EXCH_URL)
+    out = {}
+    for cik, name, ticker, exch in d["data"]:
+        if exch in ("NYSE", "Nasdaq") and cik not in out:
+            out[int(cik)] = (ticker.upper(), name, exch)
+    return out
+
+
+def last_year_reporters(sec, week, pad=5):
+    """작년 같은 주(±pad일)에 항목 2.02(실적) 8-K를 낸 회사 CIK 목록(SEC 전문 검색)."""
+    a = week[0] - dt.timedelta(days=364 + pad)
+    b = week[-1] - dt.timedelta(days=364 - pad)
+    ciks, start = set(), 0
+    while True:
+        url = (f"{EFTS}?q=%22Results%20of%20Operations%20and%20Financial%20Condition%22&forms=8-K"
+               f"&dateRange=custom&startdt={a}&enddt={b}&from={start}")
+        d = sec.get_json(url)
+        hits = d.get("hits", {}).get("hits", [])
+        for h in hits:
+            src = h.get("_source", {})
+            if "2.02" in (src.get("items") or []):
+                for c in src.get("ciks") or []:
+                    ciks.add(int(c))
+        start += len(hits)
+        if not hits or start >= d.get("hits", {}).get("total", {}).get("value", 0) or start >= 2000:
+            break
+    return ciks
+
+
 # ---------- 글 만들기 ----------
 
 def _d(d):

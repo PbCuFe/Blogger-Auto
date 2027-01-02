@@ -181,6 +181,20 @@ def run(mode, fixture=False):
                 res = blogger.patch_content(token, env("BLOGGER_BLOG_ID"), p["blogger_id"], html)
                 print(f"[문장] {post.get('title')}: {done}곳 고침 (상태 {res.get('status')})")
         return 0
+    if mode == "eftstest":
+        from .sources import sec_earnings
+        sec = sec_earnings.Sec(env("SEC_CONTACT_EMAIL"))
+        week = sec_weekly.target_week(dt.datetime(2027, 1, 1, 9, 0, tzinfo=KST))
+        ciks = sec_weekly.last_year_reporters(sec, week)
+        lm = sec_weekly.listed_map(sec)
+        listed = sorted(lm[c][0] for c in ciks if c in lm)
+        print(f"[EFTS] 작년 같은 주 2.02 공시 회사 {len(ciks)}곳, 그중 상장 {len(listed)}곳: {' '.join(listed)}")
+        week2, items = sec_weekly.find_week({"watchlist": listed, "confirmed": cfg["weekly_earnings"].get("confirmed") or {}},
+                                            env("SEC_CONTACT_EMAIL"), dt.datetime(2027, 1, 1, 9, 0, tzinfo=KST))
+        for it in items:
+            kd, desc = sec_weekly.kst_slot(it["us_date"], it["session"])
+            print(f"   {it['ticker']} {it['company']} 미국 {it['us_date']} → {kd} {desc} 확정 {it.get('confirmed')} 분기 {len(it['rows'])}")
+        return 0
     if mode == "weeklytest":
         # 주간 어닝 예상을 글 없이 기록에만 보여 줘요(몇 주 치)
         from .sources import sec_earnings
@@ -215,7 +229,7 @@ def run(mode, fixture=False):
         return 0
     if mode == "addthumb":
         return add_thumbs(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix"):
+    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -685,7 +699,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest"):
         print(__doc__)
         sys.exit(2)
     try:
