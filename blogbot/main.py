@@ -261,7 +261,7 @@ def run(mode, fixture=False):
         token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
         want = [x for x in os.environ.get("DUMP_POSTS", "").split(",") if x]
         for p in history["posts"]:
-            if p.get("blogger_id") and any(p["id"].endswith(w) for w in want):
+            if p.get("blogger_id") and p.get("status") not in ("deleted", "withdrawn") and any(p["id"].endswith(w) for w in want):
                 post = blogger.get_post(token, env("BLOGGER_BLOG_ID"), p["blogger_id"])
                 print(f"[내용] {post.get('title')} 상태 {post.get('status')} 예약 {post.get('published')} 라벨 {post.get('labels')}")
                 html = post.get("content", "")
