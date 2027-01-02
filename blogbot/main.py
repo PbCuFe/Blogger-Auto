@@ -597,7 +597,7 @@ def add_thumbs(cfg, history, hist_path):
     token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
     blog_id = env("BLOGGER_BLOG_ID")
     for p in history["posts"]:
-        if not p.get("blogger_id") or p.get("label") not in (cfg.get("thumbnails") or {}):
+        if not p.get("blogger_id") or p.get("status") in ("deleted", "withdrawn") or p.get("label") not in (cfg.get("thumbnails") or {}):
             continue
         post = blogger.get_post(token, blog_id, p["blogger_id"])
         if post.get("status") == "LIVE":
@@ -639,7 +639,7 @@ def png_figures(cfg, history, hist_path, patch=True):
     pat = re.compile(r"data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)")
     jobs = []
     for p in history["posts"]:
-        if not p.get("blogger_id") or (only and p["id"].split(":", 1)[-1] not in only):
+        if not p.get("blogger_id") or p.get("status") in ("deleted", "withdrawn") or (only and p["id"].split(":", 1)[-1] not in only):
             continue
         post = blogger.get_post(token, blog_id, p["blogger_id"])
         if post.get("status") == "LIVE":
