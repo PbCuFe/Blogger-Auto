@@ -262,6 +262,20 @@
           "kind": "handle",
           "role": "bad"
         }
+      ],
+      "g-c-deep-cup": [
+        {
+          "code": "005380",
+          "date": "20200806",
+          "kind": "deepcup",
+          "role": "good"
+        },
+        {
+          "code": "051910",
+          "date": "20251028",
+          "kind": "deepcup",
+          "role": "bad"
+        }
       ]
     }
   },
