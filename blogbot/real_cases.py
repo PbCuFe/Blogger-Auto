@@ -35,7 +35,7 @@ def _clean(rows, i0, i1):
 def get_rows(key, code, begin, end):
     """저장본이 있으면 저장본을, 없으면 바로 받아요."""
     rows = kr_prices.cached(code, begin, end)
-    if len(rows) >= 300:
+    if len(rows) >= 120:
         return rows
     return kr_prices.daily(key, code, begin, end)
 
@@ -174,6 +174,16 @@ def picked_figures(key, picked):
         if not idx:
             continue
         h = idx[0]
+        if p["kind"] == "deepcup":
+            cand = [x for x in deep_candidates(rows) if x[3] == h]
+            if not cand:
+                continue
+            good = p.get("role", "good") == "good"
+            title = f"{rows[h]['name']} {p['date'][:4]}년 {int(p['date'][4:6])}월 깊은 컵"
+            html, _ = _finish(cup_figure(rows, cand[0], title), rows, h, "컵 고점 돌파")
+            html += deep_reason(cup_metrics(rows, cand[0]), good)
+            out.append({"html": html, "good": good, "name": rows[h]["name"], "date": rows[h]["date"]})
+            continue
         if p["kind"] == "handle":
             cand = [x for x in cup_candidates(rows, loose=True) if x[3] == h]
             if not cand:
@@ -198,6 +208,60 @@ def picked_figures(key, picked):
             html, good = figure(rows, h, p["kind"])
         out.append({"html": html, "good": good, "name": rows[h]["name"], "date": rows[h]["date"]})
     return out
+
+
+def deep_candidates(rows):
+    """고점에서 38~65% 빠졌다가 다시 고점 근처까지 올라와 뚫은 '깊은 컵' 후보(사람이 골라요)."""
+    cl = [r["c"] for r in rows]
+    vol = [r["v"] or 0 for r in rows]
+    n, i, found = len(rows), 20, []
+    while i < n - 61:
+        if cl[i] != max(cl[max(0, i - 15):i + 16]):
+            i += 1
+            continue
+        left, best = cl[i], None
+        for j in range(i + 30, min(n - 70, i + 260)):
+            bottom = min(cl[i:j])
+            if not (0.38 <= 1 - bottom / left <= 0.65) or cl[j] < left * 0.93 or cl[j] > left * 1.02:
+                continue
+            kb = i + cl[i:j].index(bottom)
+            if not (i + 10 < kb < j - 10):
+                continue
+            for h in range(j + 5, j + 31):
+                hhigh = max(r["h"] for r in rows[j:h])
+                avgv = sum(vol[max(0, h - 50):h]) / 50 or 1
+                if cl[h] > hhigh and vol[h] >= 1.2 * avgv and _clean(rows, max(0, i - 20), h + 41):
+                    best = (i, kb, j, h)
+                    break
+            if best:
+                break
+        if best:
+            found.append(best)
+            i = best[3] + 40
+        else:
+            i += 1
+    return found
+
+
+def deep_reason(m, good):
+    """깊은 컵 사례 설명. 숫자는 모두 주가에서 계산한 값이고, 원인을 단정하지 않아요."""
+    pts = [f"왼쪽 고점에서 바닥까지 약 {m['cup_depth']:.0f}% 빠졌어요. 보통 조심해서 보는 깊이예요.",
+           f"컵이 만들어지는 데 약 {m['cup_weeks']:.0f}주가 걸렸어요.",
+           f"고점을 다시 뚫은 날 거래량은 그전 50일 평균의 약 {m['breakout_vol']:.1f}배였어요."]
+    if good:
+        pts.append(f"뚫은 뒤 두 달 안에 가장 높을 때는 약 {m['max_gain']:.0f}%까지 올랐고, 40거래일 뒤에는 약 {m['result']:+.0f}%였어요.")
+        if m["cup_weeks"] <= 30:
+            pts.append("깊게 빠졌다가 반년이 안 되는 사이에 고점까지 되돌아왔어요. 떨어진 이유가 이 종목만의 문제가 아니었을 수도 있다는 신호로 볼 수 있어요.")
+        head = "깊었지만 잘된 경우로 볼 수 있는 점(차트에서 보이는 것)"
+    else:
+        pts.append(f"뚫은 뒤 가장 높을 때도 약 {m['max_gain']:.0f}%에 그쳤고, 40거래일 뒤에는 약 {m['result']:+.0f}%였어요.")
+        if m["cup_weeks"] > 30:
+            pts.append(f"컵이 약 {m['cup_weeks']:.0f}주 동안 길게 이어졌어요. 그동안 비싸게 산 사람이 많아 고점 근처에서 팔려는 물량이 많았을 수 있어요.")
+        head = "깊어서 잘 안 된 경우로 볼 수 있는 점(차트에서 보이는 것)"
+    tail = "2020년 봄처럼 시장 전체가 크게 흔들린 때인지는 지수와 함께 따로 확인해 보세요. 이 그림만으로 알 수 없는 원인도 있을 수 있어요."
+    return ("<div style='border:1px solid #d0d7de;border-radius:8px;padding:10px 14px;margin:6px 0 18px;background:#f6f8fa'>"
+            f"<b>{esc(head)}</b><ul style='margin:6px 0'>" + "".join(f"<li>{esc(p)}</li>" for p in pts)
+            + f"</ul><span style='font-size:13px;color:{charts.MUTED}'>{esc(tail)}</span></div>")
 
 
 def handle_reason(m, good):
@@ -337,7 +401,7 @@ def cup_metrics(rows, cand):
         "vol_after": (sum(vol[h + 1:h + 11]) / 10) / avgv,
         "result": (after[-1] / cl[h] - 1) * 100,
         # 뚫은 가격 위에 1년 안의 더 높은 예전 고점이 있었는지(위에서 팔려는 물량)
-        "overhead": (max(r["h"] for r in rows[max(0, h - 250):i]) / cl[h] - 1) * 100 if i > 0 else 0.0,
+        "overhead": (max(r["h"] for r in rows[max(0, h - 250):i]) / cl[h] - 1) * 100 if i > max(0, h - 250) else 0.0,
     }
 
 
