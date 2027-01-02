@@ -122,7 +122,8 @@
       "blogger_id": "2899550217011378566",
       "url": "https://stock-market-lighthouse.blogspot.com/",
       "figure_png": 1,
-      "note": "사용자 요청으로 1/2 어닝 글 대신 다음 차트 날(1/7)로 미룸"
+      "note": "사용자 요청으로 1/2 어닝 글 대신 다음 차트 날(1/7)로 미룸",
+      "real_cases": true
     },
     {
       "id": "weekly:2027-01-04",
