@@ -181,6 +181,46 @@ def run(mode, fixture=False):
                 res = blogger.patch_content(token, env("BLOGGER_BLOG_ID"), p["blogger_id"], html)
                 print(f"[문장] {post.get('title')}: {done}곳 고침 (상태 {res.get('status')})")
         return 0
+    if mode in ("weeklyredo", "delold"):
+        token = blogger.access_token(env("BLOGGER_CLIENT_ID"), env("BLOGGER_CLIENT_SECRET"), env("BLOGGER_REFRESH_TOKEN"))
+        bid = env("BLOGGER_BLOG_ID")
+        if mode == "delold":
+            # 검수에서 날짜가 틀린 것으로 확인된 옛 어닝 임시저장 글만 지워요(사용자 허락 2027-01-02)
+            for p in history["posts"]:
+                if p["id"] == "weekly:2027-01-04" and p.get("status") == "withdrawn" and p.get("blogger_id"):
+                    post = blogger.get_post(token, bid, p["blogger_id"])
+                    if post.get("status") == "DRAFT" and "주요 기업 실적 발표 예상 일정" in (post.get("title") or ""):
+                        blogger.delete_post(token, bid, p["blogger_id"])
+                        p["status"] = "deleted"
+                        print(f"[삭제] {post.get('title')} 지움")
+                    else:
+                        print(f"[삭제] 조건이 맞지 않아 안 지움: {post.get('title')} {post.get('status')}")
+            save_json(hist_path, history)
+            return 0
+        # 예약해 둔 주간 어닝 글을 새 기준으로 다시 만들어 내용·제목만 바꿔요(예약 시각 그대로)
+        p = next(x for x in history["posts"] if x["id"] == "weekly:2027-01-04" and x.get("status") == "draft")
+        post = blogger.get_post(token, bid, p["blogger_id"])
+        old = post.get("content", "")
+        print(f"[다시] 지금 글: {post.get('title')} 상태 {post.get('status')} 예약 {post.get('published')} 길이 {len(old)}")
+        expect = os.environ.get("REDO_EXPECT_LEN")
+        if expect and abs(len(old) - int(expect)) > 40:
+            print("[다시] 글이 손으로 고쳐진 것 같아 바꾸지 않았어요")
+            return 1
+        for_dt = dt.datetime.fromisoformat("2027-01-02").replace(hour=12, tzinfo=KST)
+        wcfg = cfg["weekly_earnings"]
+        wl = weekly_watchlist(cfg) + (sec_extra_tickers(for_dt) if wcfg.get("include_sec_listed") else [])
+        week, items = sec_weekly.find_week({"watchlist": sorted(set(wl)), "confirmed": wcfg.get("confirmed") or {}},
+                                           env("SEC_CONTACT_EMAIL"), for_dt)
+        title, html = sec_weekly.build_post(week, items, dict(cfg, sp500=weekly_watchlist(cfg)))
+        html = thumb_html(cfg, p["label"], title) + html
+        from .charts import as_img
+        html = as_img(html)
+        res = blogger.patch_fields(token, bid, p["blogger_id"], title=title, content=html)
+        print(f"[다시] {len(items)}곳으로 바꿈: {res.get('title')} 상태 {res.get('status')} 예약 {res.get('published')} 길이 {len(res.get('content') or '')}")
+        print("[다시] 회사: " + " ".join(f"{it['ticker']}({it['kst_date']})" for it in items))
+        p["title"] = title
+        save_json(hist_path, history)
+        return 0
     if mode == "eftstest":
         from .sources import sec_earnings
         sec = sec_earnings.Sec(env("SEC_CONTACT_EMAIL"))
@@ -230,7 +270,7 @@ def run(mode, fixture=False):
         return 0
     if mode == "addthumb":
         return add_thumbs(cfg, history, hist_path)
-    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest"):
+    if mode in ("pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest", "weeklyredo", "delold"):
         return png_figures(cfg, history, hist_path, patch=(mode == "pngfig"))
     if mode == "inspect":
         # 차트 글 안의 그림이 Blogger에서 어떻게 저장돼 있는지 살펴봐요(글은 안 바꿔요)
@@ -325,7 +365,7 @@ def run(mode, fixture=False):
                     week, items = sec_weekly.find_week({"watchlist": wl, "confirmed": wcfg.get("confirmed") or {}},
                                                        env("SEC_CONTACT_EMAIL"), for_dt)
                     if len(items) >= max(1, wcfg.get("min_companies", 1)):
-                        title, html = sec_weekly.build_post(week, items, cfg)
+                        title, html = sec_weekly.build_post(week, items, dict(cfg, sp500=weekly_watchlist(cfg)))
                         m = {"id": week_id, "type": "weekly", "label": sl["label"],
                              "prebuilt_title": title, "prebuilt_html": html, "text": ""}
                     else:
@@ -716,7 +756,7 @@ def check(cfg):
 if __name__ == "__main__":
     args = sys.argv[1:]
     mode = args[0] if args else "run"
-    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest"):
+    if mode not in ("run", "check", "preview", "addfig", "casepreview", "cupscan", "krsync", "addcases", "inspect", "fixfig", "pngfig", "pngmake", "addthumb", "dump", "weeklytest", "textfix", "eftstest", "weeklyredo", "delold"):
         print(__doc__)
         sys.exit(2)
     try:

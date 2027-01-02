@@ -43,3 +43,14 @@ def patch_content(token, blog_id, post_id, html):
                           data={"content": html})
     import json
     return json.loads(raw.decode("utf-8")) if raw else {}
+
+
+def patch_fields(token, blog_id, post_id, **fields):
+    """글의 일부 칸(title, content 등)만 바꿔요(예약 상태는 그대로)."""
+    _, raw = http.request("PATCH", f"{API}/blogs/{blog_id}/posts/{post_id}", headers=_auth(token), data=fields)
+    import json
+    return json.loads(raw.decode("utf-8")) if raw else {}
+
+
+def delete_post(token, blog_id, post_id):
+    http.request("DELETE", f"{API}/blogs/{blog_id}/posts/{post_id}", headers=_auth(token))

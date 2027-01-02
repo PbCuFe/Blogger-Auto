@@ -15,7 +15,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect, fixfig, pngmake, pngfig, addthumb, dump, weeklytest, textfix, eftstest]
+        options: [check, run, addfig, casepreview, cupscan, krsync, addcases, inspect, fixfig, pngmake, pngfig, addthumb, dump, weeklytest, textfix, eftstest, weeklyredo, delold]
 
 permissions:
   contents: write

@@ -280,6 +280,14 @@ def find_week(cfg, contact_email, now_kst):
         except Exception as e:
             print(f"[주간] {t} 실적 정리 실패: {e}")
             rows = []
+        if not conf:
+            if not rows or (us_date - rows[0]["end"]).days > 200:
+                print(f"[주간] {t}: 최근 분기 실적 자료가 없어 뺐어요")
+                continue
+            gap = (us_date - (rows[0]["end"] + dt.timedelta(days=91))).days
+            if gap < 12:
+                print(f"[주간] {t}: 분기가 끝난 지 {gap}일 뒤라 정식 실적보다는 잠정 발표로 보여 뺐어요")
+                continue
         items.append({
             "ticker": t, "company": sub.get("name") or name, "cik": cik,
             "us_date": us_date, "session": sess,
@@ -349,23 +357,31 @@ def _eps(v):
 def build_post(week, items, cfg):
     monday, friday = week[0], week[-1]
     allc = items and all(it.get("confirmed") for it in items)
-    title = (f"다음 주({monday.month}월 {monday.day}일~{friday.month}월 {friday.day}일) 미국 S&P 500 기업 실적 발표 "
+    sp = set(cfg.get("sp500") or [])
+    only_sp = sp and all(it["ticker"] in sp for it in items)
+    who = "S&P 500 기업" if only_sp else "기업"
+    title = (f"다음 주({monday.month}월 {monday.day}일~{friday.month}월 {friday.day}일) 미국 {who} 실적 발표 "
              + ("일정" if allc else "예상 일정"))
+    n_sp = sum(1 for it in items if it["ticker"] in sp)
     for it in items:
         it["kst_date"], it["kst_desc"] = kst_slot(it["us_date"], it["session"])
         it["anchor"] = "e-" + it["ticker"].lower().replace(".", "-")
-    items.sort(key=lambda x: (x["kst_date"], x["ticker"]))
+    items.sort(key=lambda x: (x["kst_date"], x["ticker"] not in set(cfg.get("sp500") or []), x["ticker"]))
     days = [monday + dt.timedelta(days=i) for i in range(6)]  # 한국 날짜 월~토
     td = "padding:6px;border:1px solid #d0d7de;vertical-align:top;font-size:14px"
     cells = []
     for d in days:
-        names = [f"<a href='#{it['anchor']}'>{esc(it['ticker'])}</a><br><span style='font-size:12px;color:#57606a'>{esc(it['kst_desc'])}"
+        names = [(f"<b><a href='#{it['anchor']}'>{esc(it['ticker'])}</a></b>" if it["ticker"] in sp else
+                  f"<a href='#{it['anchor']}'>{esc(it['ticker'])}</a>") + f"<br><span style='font-size:12px;color:#57606a'>{esc(it['kst_desc'])}"
                  f" · {'확정' if it.get('confirmed') else '예상'}</span>"
                  for it in items if it["kst_date"] == d]
         cells.append(f"<td style='{td}'>" + ("<br>".join(names) or "-") + "</td>")
     head = "".join(f"<th style='{td};background:#f6f8fa'>{_d(d)}</th>" for d in days)
     parts = [
-        f"<p><b>다음 주 실적을 발표하는 미국 S&P 500 기업 {len(items)}곳을 한국시간 기준 달력으로 정리했어요.</b> "
+        (f"<p><b>다음 주 실적을 발표하는 미국 S&P 500 기업 {len(items)}곳을 한국시간 기준 달력으로 정리했어요.</b> " if only_sp else
+         f"<p><b>다음 주 실적을 발표하는 미국 상장 기업 {len(items)}곳(그중 S&P 500 기업 {n_sp}곳)을 한국시간 기준 달력으로 정리했어요.</b> "
+         "S&P 500 기업은 굵게 표시했어요. ")
+        + 
         "회사 이름을 누르면 지난 실적으로 바로 내려가요.</p>",
         "<p style='font-size:13px;color:#57606a'>'확정'은 회사가 직접 발표한 날짜예요. '예상'은 회사가 작년 같은 분기에 실적을 낸 날을 바탕으로 계산한 날짜라서 "
         "실제와 다를 수 있으니, 각 회사 IR 공지에서 꼭 확인하세요.</p>",
@@ -393,7 +409,7 @@ def build_post(week, items, cfg):
             notes.append("EPS가 '-'인 칸은 SEC 자료에서 그 분기 희석 EPS를 따로 찾지 못한 곳이에요.")
         note = f"<p style='font-size:12px;color:#57606a'>{' '.join(notes)}</p>" if notes else ""
         parts.append(
-            f"<h3 id='{it['anchor']}'>{esc(it['ticker'])} · {esc(it['company'])}</h3>"
+            f"<h3 id='{it['anchor']}'>{esc(it['ticker'])} · {esc(it['company'])}{' (S&amp;P 500)' if it['ticker'] in sp else ''}</h3>"
             f"<p>{kind}: <b>한국시간 {_d(it['kst_date'])} {esc(it['kst_desc'])}</b>{call}{last_line}</p>"
             + table + note)
     site = cfg.get("site_link") or {}
